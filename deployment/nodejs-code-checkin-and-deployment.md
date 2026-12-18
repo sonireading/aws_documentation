@@ -12,6 +12,12 @@ This is a proposed design, not a pipeline already configured in the AWS account.
 
 ![Illustrative AWS CodePipeline console overview](../images/codepipeline-console-overview.svg)
 
+### What a pipeline execution looks like
+
+![Illustrative CodePipeline execution detail](../images/codepipeline-execution-detail.svg)
+
+From this screen, you can see which stage is running, whether an action succeeded or failed, the source revision, and the execution history. Select an action in the real console to inspect its details and logs.
+
 The stages are:
 
 1. **Source — GitHub:** A GitHub connection (AWS CodeConnections, formerly CodeStar Connections) lets CodePipeline retrieve application source when a configured branch changes.
@@ -108,6 +114,10 @@ Grant the GitHub App access only to the required repository where possible. The 
 
 ## 6. Create the ECR repository
 
+![Illustrative Amazon ECR image list](../images/ecr-image-list.svg)
+
+The ECR repository view lets you confirm that each pipeline run published an image, compare commit-based tags, and inspect image details such as digest, push time, and scan findings.
+
 Create a private ECR repository for the application, for example `nodejs-app`.
 
 The build will push an image tagged with the source commit ID:
@@ -118,7 +128,11 @@ A commit-based tag makes it possible to identify which source revision produced 
 
 ## 7. Build stage — AWS CodeBuild
 
-![Illustrative CodeBuild project settings](../images/codebuild-project-settings.svg)
+### What happens during a build
+
+![Illustrative CodeBuild build logs](../images/codebuild-build-logs.svg)
+
+The build details page is useful for checking each phase, finding the command that failed, reviewing test output, and confirming that the Docker image was pushed.
 
 Create a CodeBuild project, for example `nodejs-app-build`:
 
@@ -137,6 +151,10 @@ The example buildspec is in [`deployment/buildspec-build.yml`](buildspec-build.y
 Set `ECR_REPOSITORY_URI` to the full ECR repository URI, not just its short name. The build creates `imagedefinitions.json` as a pipeline artifact containing the image URI and container name.
 
 ## 8. Deploy stage — AWS CodeBuild to Amazon EKS
+
+![Illustrative Amazon EKS workloads view](../images/eks-workloads-status.svg)
+
+After deployment, use the EKS Workloads view to check the Deployment status, desired versus ready pods, image version, pod status, and restart count.
 
 Create a second CodeBuild project, for example `nodejs-app-deploy`:
 
@@ -183,20 +201,11 @@ For a first implementation, start with one non-production environment. Later, ex
 
 Promote the same immutable image between environments rather than rebuilding different images for each environment.
 
-## 10. IAM and security considerations
+## 10. Access setup — brief note
 
-Use separate least-privilege roles for:
-- CodePipeline service role: start CodeBuild actions, use the source connection, and access pipeline artifacts.
-- Build CodeBuild role: write to the specific ECR repository and write CloudWatch logs.
-- Deploy CodeBuild role: describe the EKS cluster, write logs, and authenticate to the cluster; Kubernetes authorization should restrict what it can change.
+AWS requires the pipeline and build projects to be connected to the relevant services. The exact service roles and permissions are intentionally outside the scope of this functional walkthrough; they can be configured during implementation with the account administrator.
 
-Additional practices:
-- Do not store long-lived AWS access keys in GitHub or buildspec files.
-- Do not bake secrets into Docker images, build arguments, or artifacts.
-- Store runtime application secrets in an approved secret manager and expose them to pods through a secure pattern.
-- Encrypt S3 artifacts and ECR images at rest.
-- Limit who can approve production deployments and edit pipeline definitions.
-- Keep the public documentation repository free of real account IDs, ARNs, internal hostnames, private IPs, credentials, and unredacted screenshots.
+Also avoid putting application secrets in source code, buildspec files, or container images.
 
 ## 11. Deployment verification
 
@@ -234,10 +243,10 @@ For a more controlled release process, redeploy the previous known-good image ta
 | Symptom | Where to investigate |
 |---|---|
 | Source stage cannot access GitHub | CodeConnections status, GitHub App installation and repository permissions |
-| Build cannot push to ECR | CodeBuild role permissions, repository URI, Region, and ECR login |
+| Build cannot push to ECR | ECR repository URI, Region, and ECR login output in the build log |
 | Docker build fails | Dockerfile path/build context, privileged mode, dependency installation |
 | Deploy cannot reach EKS API | CodeBuild VPC configuration, private endpoint routing, DNS, security groups |
-| EKS returns Unauthorized / Forbidden | IAM identity used by CodeBuild and EKS access entry / Kubernetes authorization |
+| EKS rejects the deployment | Confirm the deploy action is using the intended cluster and deployment identity; ask the AWS administrator to check access configuration |
 | Rollout times out | Pod events, readiness probes, image pull errors, resource limits, application logs |
 | ALB targets unhealthy | Target group health check path/port, pod readiness, security groups |
 
