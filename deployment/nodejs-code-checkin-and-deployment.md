@@ -76,6 +76,8 @@ These commands assume npm scripts named `lint`, `test`, and `build`. Adjust to t
 
 Protect `main` with pull-request reviews, required checks, and restrictions on force pushes and branch deletion.
 
+**Important CI timing:** The simple CodePipeline design in this guide watches the `main` branch, so its build/test stage runs after a merge to `main`. It does not, by itself, block a pull request from being merged. If you want tests to run before merge, configure a separate CodeBuild pull-request validation project using a GitHub webhook (or another PR-check mechanism) and make its status a required GitHub branch-protection check. Keep the deployment CodePipeline triggered only by the protected release branch.
+
 ## 4. AWS resources to create
 
 | Resource | Purpose |
