@@ -1,0 +1,41 @@
+version: 0.2
+
+# Illustrative buildspec for the CodePipeline Build action.
+# Configure ECR_REPOSITORY_URI as a CodeBuild environment variable.
+# This assumes npm, a package-lock.json, lint/test/build scripts, and a root Dockerfile.
+
+env:
+  variables:
+    CONTAINER_NAME: "nodejs-app"
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 22
+    commands:
+      - echo "Installing application dependencies"
+      - npm ci
+  pre_build:
+    commands:
+      - echo "Running quality checks"
+      - npm run lint
+      - npm test
+      - npm run build
+      - echo "Logging in to Amazon ECR"
+      - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com"
+      - IMAGE_TAG="$CODEBUILD_RESOLVED_SOURCE_VERSION"
+      - IMAGE_URI="$ECR_REPOSITORY_URI:$IMAGE_TAG"
+      - echo "IMAGE_URI=$IMAGE_URI" > image.env
+  build:
+    commands:
+      - echo "Building Docker image $IMAGE_URI"
+      - docker build --pull -t "$IMAGE_URI" .
+      - docker push "$IMAGE_URI"
+  post_build:
+    commands:
+      - printf '[{"name":"%s","imageUri":"%s"}]' "$CONTAINER_NAME" "$IMAGE_URI" > imagedefinitions.json
+      - echo "Image published: $IMAGE_URI"
+
+artifacts:
+  files:
+    - imagedefinitions.json
