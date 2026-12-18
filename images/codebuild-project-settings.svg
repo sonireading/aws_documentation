@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+<rect width="1200" height="760" fill="#f5f7fb"/>
+<rect x="30" y="25" width="1140" height="710" rx="16" fill="#fff" stroke="#d5dbe5"/>
+<rect x="30" y="25" width="1140" height="62" rx="16" fill="#232f3e"/>
+<path d="M30 70h1140v17H30z" fill="#232f3e"/>
+<text x="62" y="64" fill="#fff" font-family="Arial" font-size="25" font-weight="bold">AWS CodeBuild</text>
+<text x="62" y="125" fill="#566273" font-family="Arial" font-size="16">Create build project • Example settings — illustrative, not an actual account screenshot</text>
+<rect x="62" y="155" width="1076" height="535" rx="10" fill="#fff" stroke="#d5dbe5"/>
+<text x="88" y="198" fill="#232f3e" font-family="Arial" font-size="21" font-weight="bold">Environment</text>
+<text x="90" y="245" fill="#475467" font-family="Arial" font-size="15">Provisioning model</text><rect x="360" y="220" width="710" height="42" rx="5" fill="#fbfcfe" stroke="#cbd3df"/><text x="378" y="247" fill="#232f3e" font-family="Arial" font-size="15">On-demand</text><text x="90" y="307" fill="#475467" font-family="Arial" font-size="15">Environment image</text><rect x="360" y="282" width="710" height="42" rx="5" fill="#fbfcfe" stroke="#cbd3df"/><text x="378" y="309" fill="#232f3e" font-family="Arial" font-size="15">Managed image • Linux</text><text x="90" y="369" fill="#475467" font-family="Arial" font-size="15">Runtime</text><rect x="360" y="344" width="710" height="42" rx="5" fill="#fbfcfe" stroke="#cbd3df"/><text x="378" y="371" fill="#232f3e" font-family="Arial" font-size="15">Standard image with Docker support</text><text x="90" y="431" fill="#475467" font-family="Arial" font-size="15">Privileged mode</text><rect x="360" y="406" width="710" height="42" rx="5" fill="#fbfcfe" stroke="#cbd3df"/><text x="378" y="433" fill="#232f3e" font-family="Arial" font-size="15">Enabled — required for Docker daemon builds</text><text x="90" y="493" fill="#475467" font-family="Arial" font-size="15">Service role</text><rect x="360" y="468" width="710" height="42" rx="5" fill="#fbfcfe" stroke="#cbd3df"/><text x="378" y="495" fill="#232f3e" font-family="Arial" font-size="15">codebuild-nodejs-build-role</text><text x="90" y="555" fill="#475467" font-family="Arial" font-size="15">Buildspec</text><rect x="360" y="530" width="710" height="42" rx="5" fill="#fbfcfe" stroke="#cbd3df"/><text x="378" y="557" fill="#232f3e" font-family="Arial" font-size="15">buildspec-build.yml</text>
+<rect x="88" y="625" width="170" height="38" rx="5" fill="#fff" stroke="#8795a8"/>
+<text x="112" y="649" fill="#344054" font-family="Arial" font-size="14">Cancel</text>
+<rect x="272" y="625" width="180" height="38" rx="5" fill="#ec7211"/>
+<text x="296" y="649" fill="#fff" font-family="Arial" font-size="14" font-weight="bold">Create build project</text>
+</svg>
