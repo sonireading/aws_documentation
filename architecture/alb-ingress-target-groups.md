@@ -74,6 +74,20 @@ Example pod IPs might be `10.0.2.101`, `10.0.2.102`, and `10.0.3.103`; these are
 
 Confirm the actual target type in the target group's details.
 
+## AWS Console visual walkthroughs
+
+### 1. Inspect ALB listeners and routing rules
+
+![Illustrative ALB listener rules console](../images/alb-listener-rules-console.svg)
+
+In **EC2 → Load Balancers → select the ALB → Listeners and rules**, inspect the listener port, rule priority, host/path conditions, and the target group selected by each rule. This is especially useful when one ALB routes several application paths or hostnames.
+
+### 2. Inspect target group registration and health
+
+![Illustrative target group health console](../images/alb-target-health-console.svg)
+
+In **EC2 → Target Groups → select the target group → Targets**, check the registered pod IPs or instance targets and their health states. Open **Health checks** to inspect the protocol, path, port, and success matcher. If a target is unhealthy, select it and review the reported health reason.
+
 ## AWS Console navigation
 
 To inspect listener rules: **EC2 → Load Balancers → select ALB → Listeners and rules → select HTTPS:443 → View rules**.
