@@ -1,0 +1,27 @@
+version: 0.2
+
+# Illustrative CodeBuild buildspec for the CodePipeline Deploy action.
+# Configure EKS_CLUSTER_NAME, K8S_NAMESPACE, K8S_DEPLOYMENT,
+# and K8S_CONTAINER as CodeBuild environment variables.
+# The input artifact must contain imagedefinitions.json from the Build stage.
+
+phases:
+  install:
+    commands:
+      - echo "Installing kubectl"
+      - curl -fsSLo kubectl "https://dl.k8s.io/release/$(curl -fsSL https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+      - install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+  pre_build:
+    commands:
+      - echo "Configuring access to EKS cluster $EKS_CLUSTER_NAME"
+      - aws eks update-kubeconfig --name "$EKS_CLUSTER_NAME" --region "$AWS_DEFAULT_REGION"
+      - IMAGE_URI=$(python3 -c 'import json; print(json.load(open("imagedefinitions.json"))[0]["imageUri"])')
+      - echo "Deploying image $IMAGE_URI"
+  build:
+    commands:
+      - kubectl set image "deployment/$K8S_DEPLOYMENT" "$K8S_CONTAINER=$IMAGE_URI" --namespace "$K8S_NAMESPACE"
+      - kubectl rollout status "deployment/$K8S_DEPLOYMENT" --namespace "$K8S_NAMESPACE" --timeout=300s
+  post_build:
+    commands:
+      - kubectl get deployment "$K8S_DEPLOYMENT" --namespace "$K8S_NAMESPACE"
+      - kubectl get pods --namespace "$K8S_NAMESPACE" -o wide
