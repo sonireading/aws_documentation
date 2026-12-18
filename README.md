@@ -10,6 +10,9 @@ A living collection of architecture diagrams, AWS notes, Kubernetes examples, an
 - [ALB, Ingress, listener rules, and target groups](architecture/alb-ingress-target-groups.md)
 - [EKS pod networking and traffic flow](architecture/eks-pod-networking.md)
 - [Security and operations checklist](operations/security-and-operations.md)
+- [Node.js code check-in and AWS CodePipeline deployment](deployment/nodejs-code-checkin-and-deployment.md)
+- [CodeBuild build and ECR publishing buildspec](deployment/buildspec-build.yml)
+- [CodeBuild deployment buildspec for EKS](deployment/buildspec-deploy.yml)
 - [Example ALB Ingress manifest](kubernetes/ingress-example.yaml)
 
 ## Architecture overview
