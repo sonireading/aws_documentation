@@ -1,70 +1,55 @@
-# Node.js Code Check-in, CI/CD, and EKS Deployment
+# Node.js Code Check-in, CI/CD, and EKS Deployment with AWS CodePipeline
 
 ## 1. Purpose and scope
 
-This guide describes a reference development and release workflow for a Node.js application running on Amazon EKS.
+This guide describes a reference workflow for developing a Node.js application, storing its source in GitHub, building a Docker image, publishing it to Amazon ECR, and deploying it to Amazon EKS.
 
-It covers:
-1. Developer changes and Git check-in.
-2. Pull request review and automated quality checks.
-3. Container image build and publishing to Amazon ECR.
-4. Deployment to EKS.
-5. Post-deployment verification and rollback.
+**Target toolchain:** GitHub, AWS CodePipeline, AWS CodeBuild, Amazon ECR, and Amazon EKS.
 
-**Important:** This is a recommended reference workflow, not a description of a pipeline verified in the application environment. Adapt repository names, branch strategy, package manager, test commands, AWS regions, ECR repositories, cluster names, namespaces, deployment names, and deployment tooling before use.
+This is a proposed design, not a pipeline already configured in the AWS account. Resource names, branches, regions, IAM roles, ECR repositories, EKS cluster names, namespaces, and commands are examples. Confirm them before implementation.
 
-## 2. End-to-end CI/CD architecture
+## 2. End-to-end architecture
 
-```mermaid
-flowchart TD
-  DEV[Developer] --> BR[Feature branch]
-  BR --> PR[Pull request]
-  PR --> REVIEW[Code review]
-  PR --> CI[GitHub Actions CI]
-  CI --> TEST[Lint, unit tests, build]
-  REVIEW --> MERGE[Merge to main]
-  TEST --> MERGE
-  MERGE --> BUILD[Build Docker image]
-  BUILD --> SCAN[Image / dependency scan]
-  SCAN --> ECR[Push immutable image to Amazon ECR]
-  ECR --> DEPLOY[Deploy to Amazon EKS]
-  DEPLOY --> VERIFY[Rollout and smoke checks]
-  VERIFY --> LIVE[Application running]
-  VERIFY -. failure .-> ROLLBACK[Rollback to prior image]
-```
+![Illustrative AWS CodePipeline console overview](../images/codepipeline-console-overview.svg)
 
-The documentation repository is separate from the application source repository. The application pipeline should normally live with the application code (or in a dedicated deployment repository), while this repository describes the process.
+The stages are:
 
-## 3. Suggested Git branching and check-in process
+1. **Source — GitHub:** A GitHub connection (AWS CodeConnections, formerly CodeStar Connections) lets CodePipeline retrieve application source when a configured branch changes.
+2. **Build and test — CodeBuild:** Install dependencies, run lint/tests, build the Node.js application, build a Docker image, and push it to ECR.
+3. **Approval — optional:** Add a manual approval action before production deployment.
+4. **Deploy — CodeBuild:** A deployment build uses kubectl (and optionally Helm) to update the Kubernetes Deployment in EKS and wait for rollout completion.
 
-A simple branch strategy works well for many application teams:
+CodePipeline orchestrates the workflow. CodeBuild runs the shell commands. ECR stores versioned container images. EKS runs the application containers.
+
+## 3. Suggested Git branching and code check-in process
+
+A straightforward branch strategy:
 
 - `main`: protected, deployable branch.
 - `feature/<short-description>`: new functionality.
 - `bugfix/<short-description>`: defect fixes.
-- `hotfix/<short-description>`: urgent production fixes, subject to the same review and release controls.
+- `hotfix/<short-description>`: urgent production fixes, still reviewed and tested.
 
 ### Developer workflow
 
-1. Start from the latest `main` branch.
+1. Pull the latest `main`.
 2. Create a short-lived feature or bugfix branch.
 3. Make a focused code change.
-4. Run local checks before committing.
+4. Run local checks.
 5. Commit with a meaningful message.
 6. Push the branch to GitHub.
-7. Open a pull request (PR) targeting `main`.
-8. Resolve review comments and ensure required CI checks pass.
+7. Open a pull request targeting `main`.
+8. Resolve review comments and pass required checks.
 9. Merge using the team's approved merge strategy.
-10. Delete the feature branch after merge.
+10. The CodePipeline source stage detects the update to the configured branch and starts the release pipeline.
 
-Example commands:
+Example:
 
 ```bash
 git checkout main
 git pull origin main
 git checkout -b feature/add-account-summary
 
-# Make code changes, then run project checks
 npm ci
 npm run lint
 npm test
@@ -76,7 +61,7 @@ git commit -m "Add account summary endpoint"
 git push -u origin feature/add-account-summary
 ```
 
-Use the package manager and scripts defined by the application. The commands above assume npm scripts named `lint`, `test`, and `build` exist; adjust them to the actual project.
+These commands assume npm scripts named `lint`, `test`, and `build`. Adjust to the application's package manager and scripts.
 
 ### Pull request checklist
 
@@ -84,124 +69,136 @@ Use the package manager and scripts defined by the application. The commands abo
 - [ ] Scope is focused and unrelated changes are excluded.
 - [ ] Unit/integration tests are added or updated.
 - [ ] Linting, tests, and build checks pass.
-- [ ] API changes and configuration changes are documented.
+- [ ] API and configuration changes are documented.
 - [ ] No credentials, tokens, private keys, or environment files are committed.
 - [ ] Reviewers approve the change.
-- [ ] Any database or infrastructure changes include a safe rollout/rollback plan.
+- [ ] Database or infrastructure changes include a safe rollout/rollback plan.
 
-### Recommended GitHub branch protection
+Protect `main` with pull-request reviews, required checks, and restrictions on force pushes and branch deletion.
 
-Protect `main` with:
-- Pull requests required before merge.
-- At least one approval (more for sensitive systems if required).
-- Required CI status checks.
-- No force pushes or branch deletion by default.
-- Restricted bypass permissions.
-- CODEOWNERS review for sensitive directories, where useful.
+## 4. AWS resources to create
 
-## 4. Continuous Integration (CI)
+| Resource | Purpose |
+|---|---|
+| AWS CodeConnections connection | Connect CodePipeline to the GitHub repository |
+| AWS CodePipeline pipeline | Orchestrate Source, Build, Approval, and Deploy stages |
+| CodeBuild build project — build | Run tests, build the Docker image, and push it to ECR |
+| CodeBuild build project — deploy | Authenticate to EKS and apply the new image |
+| Amazon ECR repository | Store immutable/versioned application images |
+| Amazon EKS cluster | Run the Node.js application |
+| IAM service roles | Grant CodePipeline and CodeBuild least-privilege access |
+| CloudWatch Logs | Retain CodeBuild logs and aid troubleshooting |
+| S3 artifact bucket | Store CodePipeline artifacts between stages |
 
-On each pull request, run automated checks before allowing a merge. Typical stages:
+The pipeline and its resources should normally be created in the same AWS Region unless there is a deliberate cross-Region design.
 
-1. Check out the source.
-2. Set up the required Node.js version.
-3. Install dependencies from the lock file (for npm, `npm ci`).
-4. Run formatting/lint checks.
-5. Run unit tests and, where practical, integration tests.
-6. Build the application.
-7. Optionally run dependency, secret, static-analysis, and container scans.
+## 5. Configure the GitHub source connection
 
-CI should fail the PR when required checks fail. Avoid placing production credentials in pull-request workflows, especially for workflows that run code from forks.
+1. Open the AWS Console and go to **Developer Tools → Settings → Connections** (the exact navigation label may vary).
+2. Choose **Create connection** and select **GitHub**.
+3. Give the connection a clear name, such as `github-nodejs-app`.
+4. Choose **Connect to GitHub** and authorize the AWS GitHub App for the intended organization/repository.
+5. Complete the GitHub App installation/authorization flow.
+6. Confirm the connection status is **Available**.
+7. In CodePipeline, choose this connection as the source provider, then select the repository and branch (for example, `main`).
 
-## 5. Continuous Delivery / Deployment (CD)
+Grant the GitHub App access only to the required repository where possible. The connection is not the same as storing a personal access token in the pipeline.
 
-A typical deployment flow after merge to `main`:
+## 6. Create the ECR repository
 
-1. GitHub Actions starts a deployment workflow.
-2. The workflow builds a Docker image.
-3. The image is tagged with the Git commit SHA (and optionally a release tag).
-4. The workflow authenticates to AWS using GitHub Actions OIDC and an IAM role.
-5. The image is pushed to Amazon ECR.
-6. The workflow obtains EKS cluster credentials.
-7. The Kubernetes Deployment is updated to the new immutable image tag.
-8. Kubernetes performs a rolling update according to the Deployment strategy.
-9. The workflow waits for rollout completion and runs a smoke test.
-10. A failed deployment is investigated and rolled back to the last known-good image.
+Create a private ECR repository for the application, for example `nodejs-app`.
 
-### Example environment progression
+The build will push an image tagged with the source commit ID:
 
-| Environment | Trigger | Release control |
+`<account-id>.dkr.ecr.<region>.amazonaws.com/nodejs-app:<commit-id>`
+
+A commit-based tag makes it possible to identify which source revision produced an image. Consider enabling image scanning, lifecycle policies, and tag immutability. Retain images needed for rollback.
+
+## 7. Build stage — AWS CodeBuild
+
+![Illustrative CodeBuild project settings](../images/codebuild-project-settings.svg)
+
+Create a CodeBuild project, for example `nodejs-app-build`:
+
+- Source: CodePipeline.
+- Environment: managed Linux image with a supported Docker runtime.
+- Privileged mode: enabled if the build environment needs to run Docker daemon commands to build the image.
+- Service role: a dedicated IAM role with permissions to write to the specific ECR repository and publish build logs.
+- Buildspec: `buildspec-build.yml` from the application source repository.
+
+The example buildspec is in [`deployment/buildspec-build.yml`](buildspec-build.yml). It assumes:
+- A root-level Dockerfile.
+- An npm lockfile.
+- npm scripts named `lint`, `test`, and `build`.
+- CodeBuild environment variables `AWS_DEFAULT_REGION`, `AWS_ACCOUNT_ID`, and `ECR_REPOSITORY_URI`.
+
+Set `ECR_REPOSITORY_URI` to the full ECR repository URI, not just its short name. The build creates `imagedefinitions.json` as a pipeline artifact containing the image URI and container name.
+
+## 8. Deploy stage — AWS CodeBuild to Amazon EKS
+
+Create a second CodeBuild project, for example `nodejs-app-deploy`:
+
+- Source: CodePipeline.
+- Buildspec: `buildspec-deploy.yml`.
+- Service role: a dedicated deployment role.
+- Environment variables: `EKS_CLUSTER_NAME`, `K8S_NAMESPACE`, `K8S_DEPLOYMENT`, and `K8S_CONTAINER`.
+- Install a kubectl version compatible with the EKS cluster version, or use a controlled custom CodeBuild image that already contains the approved deployment tools.
+
+The deploy build needs:
+1. AWS IAM permissions to describe the target EKS cluster and obtain cluster connection details.
+2. Authorization in the EKS cluster to update only the intended Kubernetes resources. Configure an EKS access entry / access policy or the cluster's supported access mechanism for the role.
+3. Network connectivity to the EKS Kubernetes API endpoint. If the endpoint is private, place CodeBuild in suitable VPC subnets and configure routing, security groups, DNS, and endpoint access accordingly.
+
+The buildspec reads the image URI from the previous stage's `imagedefinitions.json`, updates the named container in the Kubernetes Deployment, and waits for rollout. See [`deployment/buildspec-deploy.yml`](buildspec-deploy.yml).
+
+Do not assume that granting the IAM role AWS permissions alone automatically grants Kubernetes API authorization. Both AWS IAM authentication and EKS/Kubernetes authorization must be configured.
+
+## 9. Assemble the CodePipeline stages
+
+Create a pipeline such as `nodejs-app-pipeline`:
+
+| Stage | Action provider | Configuration |
 |---|---|---|
-| Development | Merge to development branch or approved CI run | Automated |
-| QA / Staging | Successful build and deployment promotion | Automated or team approval |
-| Production | Approved release from a tested artifact | Manual approval / protected environment |
+| Source | GitHub via CodeConnections | Repository and branch, such as `main` |
+| Build | AWS CodeBuild | `nodejs-app-build` project |
+| Approval (optional) | Manual approval | Add before production deployment |
+| Deploy | AWS CodeBuild | `nodejs-app-deploy` project |
 
-The exact branch and promotion strategy is a team decision. Prefer promoting the same built image between environments rather than rebuilding different images for each environment.
+For the CodeBuild actions, enable the appropriate input/output artifact wiring:
+- Source action produces the source artifact.
+- Build action consumes source and emits the deployment artifact containing `imagedefinitions.json`.
+- Deploy action consumes that deployment artifact.
 
-## 6. Docker image and Amazon ECR
+Use a pipeline artifact S3 bucket with encryption and appropriate access controls. Keep the pipeline, build projects, ECR repository, and EKS cluster in a consistent Region unless cross-Region behavior is intentionally configured.
 
-Build the application image once and tag it with a unique identifier, such as the Git commit SHA:
+### Environment progression
 
-`<account-id>.dkr.ecr.<region>.amazonaws.com/<repository>:<git-sha>`
+For a first implementation, start with one non-production environment. Later, extend the pipeline:
 
-For example, the tag `a1b2c3d` identifies a particular source revision. Avoid relying only on mutable tags such as `latest` for production rollbacks and auditability.
+- Development: automated deployment after a successful build.
+- QA/staging: deploy the same image after validation.
+- Production: manual approval, then deploy the same tested image.
 
-Recommended practices:
-- Use a reviewed Dockerfile and a small, maintained base image.
-- Use a multi-stage build where appropriate.
-- Add a `.dockerignore` file.
-- Do not bake secrets into image layers or build arguments.
-- Scan images and dependencies.
-- Apply ECR lifecycle policies and image retention rules.
-- Record the image digest as well as the tag for stronger artifact identity.
+Promote the same immutable image between environments rather than rebuilding different images for each environment.
 
-## 7. GitHub Actions authentication to AWS
+## 10. IAM and security considerations
 
-Prefer GitHub Actions OpenID Connect (OIDC) with a dedicated IAM role rather than long-lived AWS access keys stored as GitHub secrets.
+Use separate least-privilege roles for:
+- CodePipeline service role: start CodeBuild actions, use the source connection, and access pipeline artifacts.
+- Build CodeBuild role: write to the specific ECR repository and write CloudWatch logs.
+- Deploy CodeBuild role: describe the EKS cluster, write logs, and authenticate to the cluster; Kubernetes authorization should restrict what it can change.
 
-At a high level:
-1. Configure an OIDC identity provider for GitHub Actions in AWS IAM.
-2. Create an IAM role with a trust policy restricted to the intended GitHub organization/repository and branch or GitHub Environment.
-3. Grant only the permissions needed to push to the specific ECR repository and deploy to the intended EKS cluster.
-4. Configure EKS access for that IAM role using the cluster's supported access-entry or aws-auth mechanism.
-5. Store non-secret deployment settings as GitHub variables or environment configuration; keep secrets in an approved secrets manager.
+Additional practices:
+- Do not store long-lived AWS access keys in GitHub or buildspec files.
+- Do not bake secrets into Docker images, build arguments, or artifacts.
+- Store runtime application secrets in an approved secret manager and expose them to pods through a secure pattern.
+- Encrypt S3 artifacts and ECR images at rest.
+- Limit who can approve production deployments and edit pipeline definitions.
+- Keep the public documentation repository free of real account IDs, ARNs, internal hostnames, private IPs, credentials, and unredacted screenshots.
 
-Do not copy a broad administrator policy into the workflow role. The role needs separate, narrowly scoped permissions for ECR publishing and cluster deployment.
+## 11. Deployment verification
 
-## 8. Kubernetes deployment and rollout
-
-The workflow updates a Kubernetes Deployment to reference the new ECR image. For example:
-
-```bash
-kubectl set image deployment/nodejs-app \
-  nodejs-app=<ECR_IMAGE_URI>:<GIT_SHA> \
-  --namespace=<NAMESPACE>
-
-kubectl rollout status deployment/nodejs-app \
-  --namespace=<NAMESPACE> \
-  --timeout=180s
-```
-
-Replace the Deployment name, container name, namespace, and image URI with the actual values. The container name is the name inside the Kubernetes Deployment spec; it may differ from the Deployment name.
-
-A rolling update requires an appropriate Deployment strategy, readiness probes, and sufficient available capacity. The readiness probe should prevent traffic from reaching a pod before it is ready.
-
-## 9. Example GitHub Actions workflow
-
-An illustrative workflow is provided at [`.github/workflows/eks-deploy-example.yml`](../.github/workflows/eks-deploy-example.yml).
-
-It demonstrates:
-- CI checks on pull requests.
-- Building and pushing an image after changes reach `main`.
-- OIDC-based AWS role assumption.
-- ECR image publishing with a commit-SHA tag.
-- Updating an EKS Deployment and waiting for rollout.
-
-It is intentionally parameterized with placeholders. Before enabling it, configure repository variables, the AWS OIDC provider and IAM role, ECR repository, EKS cluster access, Kubernetes namespace, Deployment and container names, and the correct Node.js commands. Review the workflow and permissions with your platform/security team.
-
-## 10. Deployment verification
-
-After deployment, verify both Kubernetes health and application behavior:
+After the deploy stage succeeds, verify Kubernetes and application health:
 
 ```bash
 kubectl get deployment nodejs-app -n <NAMESPACE>
@@ -212,47 +209,57 @@ kubectl logs deployment/nodejs-app -n <NAMESPACE> --tail=100
 ```
 
 Also verify:
-- ALB target group shows the expected targets as healthy.
+- ALB target group targets are healthy.
 - The application health endpoint returns the expected status.
-- A smoke test succeeds through the public application URL.
-- Key application metrics, logs, and error rates are normal.
-- Downstream REST API calls work as expected.
+- A smoke test succeeds through the application URL.
+- Logs, latency, error rates, and downstream REST API calls look normal.
 
-## 11. Rollback
+## 12. Rollback
 
-If a rollout is unhealthy, stop further promotion and investigate. Kubernetes can roll back to the previous Deployment revision:
+If a rollout is unhealthy, stop further promotion and investigate. A basic Kubernetes rollback is:
 
 ```bash
 kubectl rollout undo deployment/nodejs-app -n <NAMESPACE>
 kubectl rollout status deployment/nodejs-app -n <NAMESPACE>
 ```
 
-A rollback is only safe if the previous image remains available and compatible with the current data/schema state. Database migrations should be backward-compatible where possible; do not assume rolling back application pods also reverses a database change.
+Ensure the previous image is retained in ECR. A rollback of application pods does not automatically reverse database schema changes; design migrations to be backward-compatible where possible.
 
-Record the failed release's commit SHA, image tag/digest, deployment time, observed symptoms, and rollback result.
+For a more controlled release process, redeploy the previous known-good image tag through a controlled pipeline execution and record the reason and approver.
 
-## 12. Operational release record
+## 13. Troubleshooting checklist
 
-For each production release, retain:
-- Application repository and commit SHA.
-- PR/review reference.
-- CI run link and test results.
-- Container image tag and digest.
-- Target AWS account/environment, cluster, and namespace (in internal systems; do not publish sensitive identifiers here).
-- Deployment start/end time and outcome.
-- Smoke-test result.
-- Approver, if required.
-- Rollback reference, if performed.
+| Symptom | Where to investigate |
+|---|---|
+| Source stage cannot access GitHub | CodeConnections status, GitHub App installation and repository permissions |
+| Build cannot push to ECR | CodeBuild role permissions, repository URI, Region, and ECR login |
+| Docker build fails | Dockerfile path/build context, privileged mode, dependency installation |
+| Deploy cannot reach EKS API | CodeBuild VPC configuration, private endpoint routing, DNS, security groups |
+| EKS returns Unauthorized / Forbidden | IAM identity used by CodeBuild and EKS access entry / Kubernetes authorization |
+| Rollout times out | Pod events, readiness probes, image pull errors, resource limits, application logs |
+| ALB targets unhealthy | Target group health check path/port, pod readiness, security groups |
 
-## 13. Decisions to confirm for the actual application
+Use the CodeBuild build logs in CloudWatch Logs and the CodePipeline execution history to identify the failing action.
 
-- Application source repository and default branch.
-- Node.js version and package manager.
-- Existing test/lint/build commands.
+## 14. Release record
+
+For each release, retain:
+- Source repository, branch, commit ID, and pull request.
+- CodePipeline execution ID and action results.
+- Test results and CodeBuild logs.
+- ECR image tag and digest.
+- Target environment, EKS cluster, namespace, and Deployment (in internal systems).
+- Approval identity and time, if required.
+- Smoke-test result and rollback details, if performed.
+
+## 15. Application details to confirm before production setup
+
+- Actual application repository and branch.
+- Node.js version, package manager, and available scripts.
 - Dockerfile location and build context.
-- ECR repository and image naming convention.
-- EKS cluster/environment names and namespaces.
-- Kubernetes Deployment and container names.
-- Deployment method (plain manifests, Helm, Kustomize, or GitOps).
-- Environment promotion and production approval requirements.
-- Whether GitHub Actions is the existing CI/CD platform or only a proposed option.
+- ECR repository and AWS Region.
+- EKS cluster name, Kubernetes version, endpoint access mode, and Region.
+- Namespace, Deployment name, and container name.
+- Whether deployment uses raw manifests, Helm, Kustomize, or GitOps.
+- Development/staging/production environments and approval rules.
+- Whether CodeBuild should run inside a VPC to reach a private EKS API endpoint.
