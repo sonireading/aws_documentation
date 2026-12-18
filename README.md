@@ -15,6 +15,19 @@ A living collection of architecture diagrams, AWS notes, Kubernetes examples, an
 - [CodeBuild deployment buildspec for EKS](deployment/buildspec-deploy.yml)
 - [Example ALB Ingress manifest](kubernetes/ingress-example.yaml)
 
+
+## AWS Console visual walkthroughs
+
+The architecture and operations guides include illustrative console-style walkthroughs for:
+
+- [ALB listener rules](images/alb-listener-rules-console.svg) and [target group health](images/alb-target-health-console.svg)
+- [EKS workloads and pods](images/eks-workloads-console.svg)
+- [VPC route tables and NAT egress](images/vpc-route-table-console.svg)
+- [CloudWatch operations dashboard](images/cloudwatch-operations-console.svg)
+- [CodePipeline execution](images/codepipeline-execution-detail.svg), [CodeBuild logs](images/codebuild-build-logs.svg), and [ECR images](images/ecr-image-list.svg)
+
+These are illustrative examples with sample values, not screenshots captured from a live AWS account.
+
 ## Architecture overview
 
 ```mermaid
