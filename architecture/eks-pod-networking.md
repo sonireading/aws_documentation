@@ -56,6 +56,20 @@ Inbound ALB routing and outbound API connectivity are separate flows. Public RES
 
 For private APIs, consider private routing, VPC endpoints/PrivateLink, VPC peering, Transit Gateway, or an internal ALB as appropriate.
 
+## AWS Console visual walkthroughs
+
+### Inspect workload placement and pod state
+
+![Illustrative EKS workloads console](../images/eks-workloads-console.svg)
+
+In **Amazon EKS → Clusters → select the cluster → Workloads**, inspect the namespace, Deployment, pod status, restart count, and node placement. For pod IP details, use the pod's details view or the Kubernetes command `kubectl get pods -o wide`.
+
+### Understand private-subnet outbound routing
+
+![Illustrative VPC route table console](../images/vpc-route-table-console.svg)
+
+In **VPC → Route Tables → select the private application route table → Routes**, inspect the local VPC route and default route. A common public-API egress pattern sends the default route to a NAT Gateway. This is an outbound path; it does not expose private pods to unsolicited inbound internet traffic.
+
 ## Diagnostic commands
 
 ```bash
