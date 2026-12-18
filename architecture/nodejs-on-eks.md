@@ -74,6 +74,20 @@ flowchart LR
 
 Actual subnet placement depends on the ALB scheme, target mode, CNI configuration, and network design.
 
+## AWS Console visual walkthroughs
+
+### Check the EKS application workload
+
+![Illustrative EKS workloads console](../images/eks-workloads-console.svg)
+
+In **Amazon EKS → Clusters → select the cluster → Workloads**, choose the application namespace and Deployment. Check desired versus ready replicas, the deployed image tag, pod status, and restart counts. Open an individual pod to review its events and logs.
+
+### Review application and load balancer health
+
+![Illustrative CloudWatch operations dashboard](../images/cloudwatch-operations-console.svg)
+
+In **CloudWatch → Dashboards**, review application and load balancer metrics over the same time range. Useful signals include healthy/unhealthy ALB targets, target response time, and target-generated 5xx errors. The dashboard values shown are examples.
+
 ## Health checks
 
 Expose a lightweight endpoint such as `GET /health` that returns HTTP 200 when the process can serve traffic. Keep the ALB health check focused on application availability; do not make it fail solely because an unrelated downstream API is temporarily unavailable, or a dependency outage could cause every target to be marked unhealthy.
