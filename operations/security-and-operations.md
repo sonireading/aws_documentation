@@ -39,6 +39,20 @@ Baseline checklist for a CloudFront → ALB → EKS application. Validate agains
 - [ ] Set timeouts and bounded retries for downstream REST APIs.
 - [ ] Test recovery from pod, node, Availability Zone, and dependency failures.
 
+## AWS Console visual walkthroughs
+
+### Monitor load balancer and application health
+
+![Illustrative CloudWatch operations dashboard](../images/cloudwatch-operations-console.svg)
+
+In **CloudWatch → Dashboards**, review operational metrics such as ALB healthy and unhealthy host counts, target response time, and target-generated 5xx errors. Set the dashboard time range to match the incident window and compare changes with deployment times.
+
+### Verify target health
+
+![Illustrative ALB target health console](../images/alb-target-health-console.svg)
+
+In **EC2 → Target Groups → select the target group → Targets**, confirm that registered targets are healthy. Use the health-check reason and the Health checks tab to investigate failures before changing application or network settings.
+
 ## Public repository hygiene
 
 - [ ] Use placeholders such as `app.example.com` and example IPs.
