@@ -6,7 +6,7 @@ This guide describes a reference workflow for developing a Node.js application, 
 
 **Target toolchain:** GitHub, AWS CodePipeline, AWS CodeBuild, Amazon ECR, and Amazon EKS.
 
-This is a proposed design, not a pipeline already configured in the AWS account. Resource names, branches, regions, IAM roles, ECR repositories, EKS cluster names, namespaces, and commands are examples. Confirm them before implementation.
+This is a proposed design, not a pipeline already configured in the AWS account. Resource names, branches, regions, ECR repositories, EKS cluster names, namespaces, and commands are examples. Confirm them before implementation.
 
 ## 2. End-to-end architecture
 
@@ -94,7 +94,6 @@ Protect `main` with pull-request reviews, required checks, and restrictions on f
 | CodeBuild build project — deploy | Authenticate to EKS and apply the new image |
 | Amazon ECR repository | Store immutable/versioned application images |
 | Amazon EKS cluster | Run the Node.js application |
-| IAM service roles | Grant CodePipeline and CodeBuild least-privilege access |
 | CloudWatch Logs | Retain CodeBuild logs and aid troubleshooting |
 | S3 artifact bucket | Store CodePipeline artifacts between stages |
 
@@ -139,7 +138,6 @@ Create a CodeBuild project, for example `nodejs-app-build`:
 - Source: CodePipeline.
 - Environment: managed Linux image with a supported Docker runtime.
 - Privileged mode: enabled if the build environment needs to run Docker daemon commands to build the image.
-- Service role: a dedicated IAM role with permissions to write to the specific ECR repository and publish build logs.
 - Buildspec: `buildspec-build.yml` from the application source repository.
 
 The example buildspec is in [`deployment/buildspec-build.yml`](buildspec-build.yml). It assumes:
@@ -160,18 +158,13 @@ Create a second CodeBuild project, for example `nodejs-app-deploy`:
 
 - Source: CodePipeline.
 - Buildspec: `buildspec-deploy.yml`.
-- Service role: a dedicated deployment role.
 - Environment variables: `EKS_CLUSTER_NAME`, `K8S_NAMESPACE`, `K8S_DEPLOYMENT`, and `K8S_CONTAINER`.
 - Install a kubectl version compatible with the EKS cluster version, or use a controlled custom CodeBuild image that already contains the approved deployment tools.
 
-The deploy build needs:
-1. AWS IAM permissions to describe the target EKS cluster and obtain cluster connection details.
-2. Authorization in the EKS cluster to update only the intended Kubernetes resources. Configure an EKS access entry / access policy or the cluster's supported access mechanism for the role.
-3. Network connectivity to the EKS Kubernetes API endpoint. If the endpoint is private, place CodeBuild in suitable VPC subnets and configure routing, security groups, DNS, and endpoint access accordingly.
+The deploy build must be able to reach the EKS Kubernetes API endpoint. If the cluster endpoint is private, the build environment needs network connectivity to that endpoint. The account administrator can configure the required service access as part of setup.
 
 The buildspec reads the image URI from the previous stage's `imagedefinitions.json`, updates the named container in the Kubernetes Deployment, and waits for rollout. See [`deployment/buildspec-deploy.yml`](buildspec-deploy.yml).
 
-Do not assume that granting the IAM role AWS permissions alone automatically grants Kubernetes API authorization. Both AWS IAM authentication and EKS/Kubernetes authorization must be configured.
 
 ## 9. Assemble the CodePipeline stages
 
