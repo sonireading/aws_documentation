@@ -17,9 +17,11 @@ A living collection of architecture diagrams, AWS notes, Kubernetes examples, an
 
 ## AWS Interview Preparation Quiz
 
-- [Open the interactive AWS interview quiz](quiz/index.html)
+- [**Open the interactive AWS interview quiz**](https://sonireading.github.io/aws_documentation/quiz/)
 
 Choose multiple AWS topics and question styles (conceptual, scenario-based, architecture, and troubleshooting), then take a randomized quiz of 10, 20, 30, or 50 questions. Review explanations, scores, and topic-wise results. The quiz runs locally in your browser and requires no backend.
+
+[View the quiz source code](quiz/index.html) if you want to inspect or modify the HTML.
 
 ## AWS Console visual walkthroughs
 
