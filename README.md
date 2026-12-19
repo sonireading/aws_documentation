@@ -15,6 +15,11 @@ A living collection of architecture diagrams, AWS notes, Kubernetes examples, an
 - [CodeBuild deployment buildspec for EKS](deployment/buildspec-deploy.yml)
 - [Example ALB Ingress manifest](kubernetes/ingress-example.yaml)
 
+## AWS Interview Preparation Quiz
+
+- [Open the interactive AWS interview quiz](quiz/index.html)
+
+Choose multiple AWS topics and question styles (conceptual, scenario-based, architecture, and troubleshooting), then take a randomized quiz of 10, 20, 30, or 50 questions. Review explanations, scores, and topic-wise results. The quiz runs locally in your browser and requires no backend.
 
 ## AWS Console visual walkthroughs
 
