@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120" role="img" aria-labelledby="title desc">
+<title id="title">Ecommerce order submission with AWS Step Functions</title>
+<desc id="desc">Customer request enters API Gateway and an Order API Lambda. The Lambda stores an order and starts a Step Functions Standard workflow. The workflow reserves inventory, authorizes payment, creates fulfillment, and confirms the order. Failure branches compensate by releasing inventory or voiding payment authorization. DynamoDB stores order state and EventBridge or SNS publishes events.</desc>
+<defs>
+  <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#526579"/></marker>
+  <marker id="redArrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#C2413B"/></marker>
+  <marker id="greenArrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#23845B"/></marker>
+  <style>
+    text{font-family:Arial,Helvetica,sans-serif;fill:#18283A}
+    .h1{font-size:30px;font-weight:700}.sub{font-size:16px;fill:#526579}
+    .section{font-size:19px;font-weight:700}.nodeTitle{font-size:17px;font-weight:700}.body{font-size:14px;fill:#34485D}.small{font-size:12px;fill:#526579}
+    .aws{fill:#F4F8FC;stroke:#7890A8;stroke-width:2}.step{fill:#EDF5FF;stroke:#3977B8;stroke-width:2}.data{fill:#F5F1FF;stroke:#8166B3;stroke-width:2}.success{fill:#EAF7EF;stroke:#23845B;stroke-width:2}.failure{fill:#FFF1EF;stroke:#C2413B;stroke-width:2}
+    .line{fill:none;stroke:#526579;stroke-width:2.5;marker-end:url(#arrow)}.red{fill:none;stroke:#C2413B;stroke-width:2.5;marker-end:url(#redArrow)}.green{fill:none;stroke:#23845B;stroke-width:2.5;marker-end:url(#greenArrow)}
+    .dash{stroke-dasharray:7 6}
+  </style>
+</defs>
+<rect width="1600" height="1120" fill="#FFFFFF"/>
+<text x="56" y="58" class="h1">Ecommerce order submission with AWS Step Functions</text>
+<text x="56" y="88" class="sub">Asynchronous order API • Standard Workflow • Saga-style compensation for failures</text>
+
+<!-- Request layer -->
+<rect x="48" y="120" width="1504" height="154" rx="18" fill="#F8FAFC" stroke="#D7E0E9" stroke-width="2"/>
+<text x="72" y="151" class="section">1. Submit the order</text>
+<rect x="82" y="174" width="210" height="72" rx="12" class="aws"/>
+<text x="187" y="202" text-anchor="middle" class="nodeTitle">Customer</text><text x="187" y="224" text-anchor="middle" class="body">Web / mobile checkout</text>
+<path d="M292 210 H365" class="line"/>
+<rect x="370" y="174" width="220" height="72" rx="12" class="aws"/>
+<text x="480" y="202" text-anchor="middle" class="nodeTitle">Amazon API Gateway</text><text x="480" y="224" text-anchor="middle" class="body">POST /orders</text>
+<path d="M590 210 H663" class="line"/>
+<rect x="668" y="174" width="260" height="72" rx="12" class="aws"/>
+<text x="798" y="202" text-anchor="middle" class="nodeTitle">Order API — AWS Lambda</text><text x="798" y="224" text-anchor="middle" class="body">Validate • idempotency • create order</text>
+<path d="M928 210 H1000" class="line"/>
+<rect x="1005" y="174" width="230" height="72" rx="12" class="data"/>
+<text x="1120" y="202" text-anchor="middle" class="nodeTitle">Amazon DynamoDB</text><text x="1120" y="224" text-anchor="middle" class="body">Order record: PENDING</text>
+<path d="M798 174 V160 H1360 V174" class="line"/>
+<rect x="1260" y="174" width="240" height="72" rx="12" class="step"/>
+<text x="1380" y="202" text-anchor="middle" class="nodeTitle">Start execution</text><text x="1380" y="224" text-anchor="middle" class="body">Step Functions API</text>
+<text x="82" y="264" class="small">API responds HTTP 202 with orderId / status URL; processing continues asynchronously.</text>
+
+<!-- Step functions boundary -->
+<rect x="48" y="310" width="1504" height="520" rx="20" fill="#F7FAFE" stroke="#3977B8" stroke-width="2.5" stroke-dasharray="10 7"/>
+<text x="76" y="348" class="section">2. AWS Step Functions — Standard Workflow</text>
+<text x="76" y="374" class="small">The state machine orchestrates business steps, retries transient errors, and routes failures into compensation.</text>
+
+<!-- Main sequence -->
+<rect x="82" y="420" width="235" height="104" rx="14" class="step"/>
+<text x="199" y="452" text-anchor="middle" class="nodeTitle">Reserve inventory</text>
+<text x="199" y="478" text-anchor="middle" class="body">Inventory service</text>
+<text x="199" y="500" text-anchor="middle" class="small">Reserve SKU quantities</text>
+
+<path d="M317 472 H374" class="line"/>
+<rect x="380" y="420" width="235" height="104" rx="14" class="step"/>
+<text x="497" y="452" text-anchor="middle" class="nodeTitle">Authorize payment</text>
+<text x="497" y="478" text-anchor="middle" class="body">Payment service</text>
+<text x="497" y="500" text-anchor="middle" class="small">Authorize; do not capture yet</text>
+
+<path d="M615 472 H672" class="line"/>
+<rect x="678" y="420" width="235" height="104" rx="14" class="step"/>
+<text x="795" y="452" text-anchor="middle" class="nodeTitle">Create fulfillment</text>
+<text x="795" y="478" text-anchor="middle" class="body">Fulfillment / shipping</text>
+<text x="795" y="500" text-anchor="middle" class="small">Create shipment request</text>
+
+<path d="M913 472 H970" class="line"/>
+<rect x="976" y="420" width="235" height="104" rx="14" class="success"/>
+<text x="1093" y="452" text-anchor="middle" class="nodeTitle">Confirm order</text>
+<text x="1093" y="478" text-anchor="middle" class="body">Update order status</text>
+<text x="1093" y="500" text-anchor="middle" class="small">CONFIRMED / PROCESSING</text>
+
+<path d="M1211 472 H1272" class="green"/>
+<rect x="1278" y="420" width="220" height="104" rx="14" class="success"/>
+<text x="1388" y="452" text-anchor="middle" class="nodeTitle">Publish event</text>
+<text x="1388" y="478" text-anchor="middle" class="body">EventBridge / SNS</text>
+<text x="1388" y="500" text-anchor="middle" class="small">Notify downstream systems</text>
+
+<!-- Retry note -->
+<rect x="82" y="552" width="1416" height="58" rx="10" fill="#FFF8E8" stroke="#D6A64D" stroke-width="1.5"/>
+<text x="104" y="577" class="nodeTitle">Retry policy on service Tasks</text>
+<text x="104" y="596" class="body">Retry transient errors with bounded attempts and exponential backoff; use Catch for business failures and exhausted retries.</text>
+
+<!-- Failure/compensation -->
+<text x="82" y="650" class="section">Failure and compensation paths</text>
+<path d="M497 524 V682 H420 V714" class="red"/>
+<path d="M795 524 V682 H1050 V714" class="red"/>
+<rect x="82" y="714" width="520" height="88" rx="13" class="failure"/>
+<text x="342" y="744" text-anchor="middle" class="nodeTitle">Payment authorization fails</text>
+<text x="342" y="768" text-anchor="middle" class="body">Release inventory reservation → mark PAYMENT_FAILED</text>
+<text x="342" y="788" text-anchor="middle" class="small">No payment authorization to void</text>
+
+<rect x="660" y="714" width="838" height="88" rx="13" class="failure"/>
+<text x="1079" y="744" text-anchor="middle" class="nodeTitle">Fulfillment creation fails after payment authorization</text>
+<text x="1079" y="768" text-anchor="middle" class="body">Void payment authorization → release inventory → mark failed / manual review</text>
+<text x="1079" y="788" text-anchor="middle" class="small">Compensation tasks also need retries, idempotency, and alerting if recovery remains incomplete.</text>
+
+<!-- Data side note and API response -->
+<rect x="48" y="860" width="1504" height="204" rx="18" fill="#F8FAFC" stroke="#D7E0E9" stroke-width="2"/>
+<text x="76" y="898" class="section">3. State, status, and operations</text>
+<rect x="82" y="922" width="430" height="108" rx="12" class="data"/>
+<text x="297" y="952" text-anchor="middle" class="nodeTitle">DynamoDB — order state</text>
+<text x="297" y="978" text-anchor="middle" class="body">PENDING → PAYMENT_AUTHORIZED → CONFIRMED</text>
+<text x="297" y="1002" text-anchor="middle" class="small">Business status is separate from execution status</text>
+<rect x="584" y="922" width="430" height="108" rx="12" class="aws"/>
+<text x="799" y="952" text-anchor="middle" class="nodeTitle">Amazon CloudWatch</text>
+<text x="799" y="978" text-anchor="middle" class="body">Execution logs • metrics • alarms</text>
+<text x="799" y="1002" text-anchor="middle" class="small">Correlate API request, orderId, and execution ARN</text>
+<rect x="1086" y="922" width="412" height="108" rx="12" class="aws"/>
+<text x="1292" y="952" text-anchor="middle" class="nodeTitle">Customer order status</text>
+<text x="1292" y="978" text-anchor="middle" class="body">GET /orders/{orderId}</text>
+<text x="1292" y="1002" text-anchor="middle" class="small">Client polls or receives a notification</text>
+
+<text x="56" y="1092" class="small">Illustrative reference design. Service boundaries, payment capture timing, and compensation rules must match the business and provider APIs.</text>
+</svg>
