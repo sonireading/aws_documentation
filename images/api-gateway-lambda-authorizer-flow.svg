@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="760" viewBox="0 0 1500 760">
+<title>API Gateway Lambda authorizer request flow</title>
+<defs><marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0 L0 6 L9 3z" fill="#526579"/></marker><style>
+text{font-family:Arial,Helvetica,sans-serif;fill:#1b2b3c}.h{font-size:29px;font-weight:700}.sub{font-size:16px;fill:#53677c}.t{font-size:18px;font-weight:700}.b{font-size:14px;fill:#35495d}.s{font-size:12px;fill:#53677c}.box{stroke-width:2}.client{fill:#f4f7fb;stroke:#8094a8}.api{fill:#eaf3ff;stroke:#3478b9}.lam{fill:#fff4e8;stroke:#c47a24}.decision{fill:#fff9e9;stroke:#c28b27}.allow{fill:#edf7f0;stroke:#39835b}.deny{fill:#fff0ef;stroke:#c45b53}.backend{fill:#f3efff;stroke:#8066b3}.line{fill:none;stroke:#526579;stroke-width:2.5;marker-end:url(#arr)}
+</style></defs>
+<rect width="1500" height="760" fill="white"/>
+<text x="50" y="55" class="h">Amazon API Gateway — Lambda authorizer flow</text>
+<text x="50" y="85" class="sub">A custom Lambda function evaluates caller identity and returns an authorization decision before the integration backend is invoked.</text>
+<rect x="55" y="145" width="220" height="105" rx="14" class="box client"/>
+<text x="165" y="183" text-anchor="middle" class="t">1. API client</text><text x="165" y="211" text-anchor="middle" class="b">Bearer token / headers</text><text x="165" y="233" text-anchor="middle" class="b">Query / request context</text>
+<path d="M275 198 H355" class="line"/>
+<rect x="360" y="145" width="245" height="105" rx="14" class="box api"/>
+<text x="482" y="183" text-anchor="middle" class="t">2. API Gateway</text><text x="482" y="211" text-anchor="middle" class="b">Read identity sources</text><text x="482" y="233" text-anchor="middle" class="b">Check cache / required inputs</text>
+<path d="M605 198 H685" class="line"/>
+<rect x="690" y="145" width="260" height="105" rx="14" class="box lam"/>
+<text x="820" y="183" text-anchor="middle" class="t">3. Lambda authorizer</text><text x="820" y="211" text-anchor="middle" class="b">Verify token / claims</text><text x="820" y="233" text-anchor="middle" class="b">Evaluate RBAC / tenant rules</text>
+<path d="M950 198 H1030" class="line"/>
+<rect x="1035" y="145" width="205" height="105" rx="14" class="box decision"/>
+<text x="1137" y="183" text-anchor="middle" class="t">4. Decision</text><text x="1137" y="211" text-anchor="middle" class="b">Allow or Deny</text><text x="1137" y="233" text-anchor="middle" class="b">+ principal / context</text>
+<path d="M1137 250 V330 H860 V385" class="line"/>
+<path d="M1137 330 H1285 V385" class="line"/>
+<rect x="735" y="390" width="250" height="105" rx="14" class="box allow"/>
+<text x="860" y="428" text-anchor="middle" class="t">5a. Allow</text><text x="860" y="456" text-anchor="middle" class="b">API Gateway invokes backend</text><text x="860" y="478" text-anchor="middle" class="b">Pass authorized context</text>
+<rect x="1160" y="390" width="250" height="105" rx="14" class="box deny"/>
+<text x="1285" y="428" text-anchor="middle" class="t">5b. Deny</text><text x="1285" y="456" text-anchor="middle" class="b">Stop request at gateway</text><text x="1285" y="478" text-anchor="middle" class="b">Return 401 / 403 as configured</text>
+<path d="M860 495 V555" class="line"/>
+<rect x="735" y="560" width="250" height="95" rx="14" class="box backend"/>
+<text x="860" y="596" text-anchor="middle" class="t">6. Backend integration</text><text x="860" y="624" text-anchor="middle" class="b">Lambda / HTTP service</text><text x="860" y="644" text-anchor="middle" class="s">Runs only after authorization succeeds</text>
+<rect x="55" y="330" width="510" height="270" rx="14" fill="#fafbfd" stroke="#d6e0e9" stroke-width="2"/>
+<text x="80" y="370" class="t">Important behavior</text>
+<text x="80" y="410" class="b">• Missing configured identity source may be rejected</text><text x="95" y="433" class="b">before Lambda is invoked.</text>
+<text x="80" y="472" class="b">• A cached decision can be reused until TTL expires.</text>
+<text x="80" y="511" class="b">• Cache keys must include every identity input that</text><text x="95" y="534" class="b">can change the authorization result.</text>
+<text x="80" y="573" class="b">• Context carries trusted attributes, not secrets.</text>
+<text x="55" y="715" class="s">Conceptual flow. Exact response format and configuration differ between REST API TOKEN/REQUEST authorizers and HTTP API Lambda authorizers.</text>
+</svg>
