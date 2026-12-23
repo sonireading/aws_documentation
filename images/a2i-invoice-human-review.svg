@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120" role="img" aria-labelledby="title desc">
+<title id="title">Invoice processing with Amazon Textract and Amazon Augmented AI</title>
+<desc id="desc">An invoice is uploaded to S3, triggers Lambda, and is analyzed by Textract. A decision evaluates confidence and business rules. High-confidence results continue automatically. Low-confidence or exceptional results create an A2I human loop, are reviewed by a human workforce, and the reviewed output is stored in S3. Lambda persists the final invoice status in DynamoDB and continues downstream processing.</desc>
+<defs>
+ <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0 L0 6 L9 3z" fill="#526579"/></marker>
+ <marker id="greenArr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0 L0 6 L9 3z" fill="#21845A"/></marker>
+ <marker id="orangeArr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0 L0 6 L9 3z" fill="#C47718"/></marker>
+ <style>
+ text{font-family:Arial,Helvetica,sans-serif;fill:#18283A}.title{font-size:30px;font-weight:700}.sub{font-size:16px;fill:#526579}.head{font-size:19px;font-weight:700}.nt{font-size:17px;font-weight:700}.body{font-size:14px;fill:#34485D}.small{font-size:12px;fill:#526579}
+ .svc{fill:#F2F7FC;stroke:#7890A8;stroke-width:2}.ml{fill:#EDF5FF;stroke:#3977B8;stroke-width:2}.data{fill:#F5F1FF;stroke:#8166B3;stroke-width:2}.human{fill:#FFF5E8;stroke:#C47718;stroke-width:2}.ok{fill:#EAF7EF;stroke:#21845A;stroke-width:2}.warn{fill:#FFF1EF;stroke:#C2413B;stroke-width:2}
+ .line{fill:none;stroke:#526579;stroke-width:2.5;marker-end:url(#arr)}.green{fill:none;stroke:#21845A;stroke-width:2.5;marker-end:url(#greenArr)}.orange{fill:none;stroke:#C47718;stroke-width:2.5;marker-end:url(#orangeArr)}.dashed{stroke-dasharray:8 6}
+ </style>
+</defs>
+<rect width="1600" height="1120" fill="#fff"/>
+<text x="55" y="58" class="title">Invoice processing with Amazon Augmented AI (A2I)</text>
+<text x="55" y="88" class="sub">Amazon Textract extracts invoice data • A2I routes uncertain results to a human reviewer</text>
+
+<rect x="45" y="118" width="1510" height="180" rx="18" fill="#F8FAFC" stroke="#D7E0E9" stroke-width="2"/>
+<text x="72" y="151" class="head">1. Document intake and automated extraction</text>
+<rect x="75" y="183" width="190" height="82" rx="12" class="svc"/>
+<text x="170" y="214" text-anchor="middle" class="nt">Supplier / AP team</text><text x="170" y="239" text-anchor="middle" class="body">Upload invoice PDF</text>
+<path d="M265 224 H335" class="line"/>
+<rect x="340" y="183" width="200" height="82" rx="12" class="data"/>
+<text x="440" y="214" text-anchor="middle" class="nt">Amazon S3</text><text x="440" y="239" text-anchor="middle" class="body">Input documents</text>
+<path d="M540 224 H610" class="line"/>
+<rect x="615" y="183" width="210" height="82" rx="12" class="svc"/>
+<text x="720" y="214" text-anchor="middle" class="nt">AWS Lambda</text><text x="720" y="239" text-anchor="middle" class="body">Start processing</text>
+<path d="M825 224 H895" class="line"/>
+<rect x="900" y="183" width="245" height="82" rx="12" class="ml"/>
+<text x="1022" y="214" text-anchor="middle" class="nt">Amazon Textract</text><text x="1022" y="239" text-anchor="middle" class="body">AnalyzeExpense / extract fields</text>
+<path d="M1145 224 H1215" class="line"/>
+<rect x="1220" y="183" width="285" height="82" rx="12" class="svc"/>
+<text x="1362" y="214" text-anchor="middle" class="nt">Evaluate results</text><text x="1362" y="239" text-anchor="middle" class="body">Confidence + business rules</text>
+
+<rect x="45" y="330" width="1510" height="510" rx="20" fill="#F8FAFE" stroke="#3977B8" stroke-width="2.5" stroke-dasharray="10 7"/>
+<text x="72" y="370" class="head">2. Review decision and human-in-the-loop workflow</text>
+<path d="M1362 265 V405 H790 V445" class="line"/>
+<path d="M790 445 L790 455" class="line"/>
+<path d="M790 445 L420 445" class="line"/>
+<rect x="310" y="455" width="300" height="100" rx="14" class="ok"/>
+<text x="460" y="489" text-anchor="middle" class="nt">Passes checks</text>
+<text x="460" y="516" text-anchor="middle" class="body">Confidence acceptable</text>
+<text x="460" y="538" text-anchor="middle" class="small">and business rules pass</text>
+<rect x="650" y="455" width="300" height="100" rx="14" class="human"/>
+<text x="800" y="489" text-anchor="middle" class="nt">Needs human review</text>
+<text x="800" y="516" text-anchor="middle" class="body">Low confidence / exception</text>
+<text x="800" y="538" text-anchor="middle" class="small">Create A2I human loop</text>
+<text x="500" y="430" text-anchor="middle" class="small">AUTO PATH</text>
+<text x="1040" y="430" text-anchor="middle" class="small">HUMAN REVIEW PATH</text>
+<path d="M950 505 H1035" class="orange"/>
+<rect x="1040" y="455" width="235" height="100" rx="14" class="human"/>
+<text x="1157" y="489" text-anchor="middle" class="nt">A2I human loop</text>
+<text x="1157" y="516" text-anchor="middle" class="body">Flow definition</text>
+<text x="1157" y="538" text-anchor="middle" class="small">UI + workforce + output</text>
+<path d="M1275 505 H1340" class="orange"/>
+<rect x="1345" y="455" width="170" height="100" rx="14" class="human"/>
+<text x="1430" y="489" text-anchor="middle" class="nt">Reviewer</text>
+<text x="1430" y="516" text-anchor="middle" class="body">Verify / correct</text>
+<text x="1430" y="538" text-anchor="middle" class="small">Submit task</text>
+
+<path d="M1430 555 V625 H1157 V655" class="orange"/>
+<rect x="1035" y="660" width="245" height="100" rx="14" class="data"/>
+<text x="1157" y="694" text-anchor="middle" class="nt">Amazon S3</text>
+<text x="1157" y="721" text-anchor="middle" class="body">A2I review output</text>
+<text x="1157" y="743" text-anchor="middle" class="small">Reviewed fields / metadata</text>
+<path d="M1035 710 H950" class="line"/>
+<rect x="650" y="660" width="300" height="100" rx="14" class="svc"/>
+<text x="800" y="694" text-anchor="middle" class="nt">AWS Lambda</text>
+<text x="800" y="721" text-anchor="middle" class="body">Retrieve + validate result</text>
+<text x="800" y="743" text-anchor="middle" class="small">Normalize reviewed fields</text>
+<path d="M460 555 V710 H645" class="green"/>
+<text x="475" y="640" class="small">No human loop</text>
+
+<rect x="45" y="875" width="1510" height="190" rx="18" fill="#F8FAFC" stroke="#D7E0E9" stroke-width="2"/>
+<text x="72" y="914" class="head">3. Persist the result and continue business processing</text>
+<path d="M800 760 V945 H360" class="line"/>
+<rect x="105" y="945" width="260" height="88" rx="12" class="data"/>
+<text x="235" y="978" text-anchor="middle" class="nt">Amazon DynamoDB</text>
+<text x="235" y="1005" text-anchor="middle" class="body">Invoice + review status</text>
+<path d="M365 989 H485" class="line"/>
+<rect x="490" y="945" width="285" height="88" rx="12" class="ok"/>
+<text x="632" y="978" text-anchor="middle" class="nt">Accounts payable</text>
+<text x="632" y="1005" text-anchor="middle" class="body">ERP / approval / payment</text>
+<rect x="865" y="945" width="285" height="88" rx="12" class="svc"/>
+<text x="1007" y="978" text-anchor="middle" class="nt">Amazon CloudWatch</text>
+<text x="1007" y="1005" text-anchor="middle" class="body">Logs, metrics, alarms</text>
+<rect x="1240" y="945" width="275" height="88" rx="12" class="svc"/>
+<text x="1377" y="978" text-anchor="middle" class="nt">Application status</text>
+<text x="1377" y="1005" text-anchor="middle" class="body">REVIEWED / APPROVED</text>
+<text x="55" y="1093" class="small">Illustrative reference design. Review thresholds, Textract integration support, workforce options, and regional availability must be verified for the target AWS Region.</text>
+</svg>
