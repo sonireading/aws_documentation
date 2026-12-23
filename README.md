@@ -24,6 +24,8 @@ A living collection of architecture diagrams, AWS notes, Kubernetes examples, an
 
 The example shows API Gateway protecting a GenAI document Q&A API, with authorization, Lambda orchestration, Bedrock Knowledge Bases retrieval, Bedrock model invocation, and supporting data/monitoring services.
 
+[Open the Lambda authorizer flow diagram](images/api-gateway-lambda-authorizer-flow.svg) — illustrates identity-source checks, Lambda evaluation, Allow/Deny decisions, caching, and backend invocation.
+
 ## AWS Step Functions architecture diagram
 
 [Open the ecommerce order submission diagram](images/step-functions-ecommerce-order.svg)
