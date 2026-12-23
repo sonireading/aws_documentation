@@ -9,11 +9,18 @@ A living collection of architecture diagrams, AWS notes, Kubernetes examples, an
 - [Node.js on Amazon EKS](architecture/nodejs-on-eks.md)
 - [ALB, Ingress, listener rules, and target groups](architecture/alb-ingress-target-groups.md)
 - [EKS pod networking and traffic flow](architecture/eks-pod-networking.md)
+- [AWS Step Functions — ecommerce order submission](architecture/step-functions-ecommerce-order.md)
 - [Security and operations checklist](operations/security-and-operations.md)
 - [Node.js code check-in and AWS CodePipeline deployment](deployment/nodejs-code-checkin-and-deployment.md)
 - [CodeBuild build and ECR publishing buildspec](deployment/buildspec-build.yml)
 - [CodeBuild deployment buildspec for EKS](deployment/buildspec-deploy.yml)
 - [Example ALB Ingress manifest](kubernetes/ingress-example.yaml)
+
+## AWS Step Functions architecture diagram
+
+[Open the ecommerce order submission diagram](images/step-functions-ecommerce-order.svg)
+
+The example shows an asynchronous order API, a Step Functions Standard workflow, inventory reservation, payment authorization, fulfillment, order confirmation, and saga compensation paths for failures.
 
 ## AWS Interview Preparation Quiz
 
