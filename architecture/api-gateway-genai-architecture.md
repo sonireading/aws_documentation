@@ -204,3 +204,149 @@ Amazon API Gateway is the managed HTTPS/API entry point for a GenAI application.
 - [ ] Choose synchronous, asynchronous, or streaming behavior deliberately.
 - [ ] Protect logs and correlate API/backend/model operations.
 - [ ] Test unauthorized access, cross-tenant retrieval, malformed input, throttling, timeouts, and backend failures.
+
+---
+
+## Lambda authorizer (custom authorizer)
+
+A **Lambda authorizer** is an AWS Lambda function that API Gateway invokes to make a custom authorization decision for an incoming API request. It acts as a gatekeeper: it evaluates the caller's credentials and request context before API Gateway invokes the configured backend integration.
+
+It is useful when built-in IAM or JWT authorization does not fully express the application's access rules—for example, validating a third-party token, applying role-based access control (RBAC), checking tenant membership, or deriving trusted user attributes for the backend.
+
+![API Gateway Lambda authorizer request flow](../images/api-gateway-lambda-authorizer-flow.svg)
+
+### How it works
+
+1. **Client sends a request:** The client calls an API Gateway route or method and supplies credentials or other identity metadata, commonly an `Authorization` header containing a bearer token.
+2. **API Gateway reads identity sources:** The authorizer configuration identifies which request values are used as identity sources. If a required identity source is missing or empty, API Gateway can reject the request without invoking the authorizer Lambda. For a REST API TOKEN authorizer, a configured token validation expression can also reject a token before invoking Lambda.
+3. **API Gateway checks the authorizer cache:** If caching is enabled and a matching cached result exists, API Gateway can reuse it instead of invoking Lambda. Otherwise, API Gateway invokes the authorizer function.
+4. **Lambda evaluates the request:** The function validates the token or credentials, checks claims and business rules (such as roles, tenant membership, or resource access), and creates an authorization result.
+5. **Lambda returns a result:** Depending on API type and payload format, the response can contain an IAM policy with a principal identifier, or an HTTP API v2.0 simple Boolean response. Optional `context` values can carry trusted attributes such as a user ID, role, or tenant identifier to the integration.
+6. **API Gateway enforces the result:** An allowed request proceeds to the configured backend. A denied or invalid request is stopped at the gateway; the caller receives an authorization error such as 401 or 403, depending on the API type and failure condition.
+
+**Important:** The authorizer is not the application backend. It decides whether API Gateway should let the request proceed. The backend must still enforce resource-level and data-level rules, particularly for multi-tenant GenAI/RAG applications.
+
+### REST API authorizer types
+
+REST APIs support two Lambda authorizer types:
+
+| Type | Identity input | Typical use |
+|---|---|---|
+| **TOKEN** | A single bearer token, commonly read from the `Authorization` header | Validate a JWT, OAuth access token, or custom bearer token. |
+| **REQUEST** | Multiple request values, such as headers, query-string parameters, stage variables, and selected `$context` values | Custom decisions that depend on several request attributes, such as a token plus a tenant or application identifier. |
+
+- A **TOKEN authorizer** uses its configured token source as the identity input. An optional validation expression can validate the token's format before Lambda is called.
+- A **REQUEST authorizer** can use multiple identity sources. When caching is enabled, the configured identity sources form the cache key. If a required source is missing or empty, API Gateway can return an unauthorized response without invoking Lambda.
+
+### HTTP API Lambda authorizers
+
+HTTP APIs also support Lambda authorizers, but their configuration and response format are not described using the REST API TOKEN/REQUEST type labels.
+
+- Configure identity sources for the authorizer; these can be used for request identity and, when enabled, caching.
+- Select the Lambda authorizer payload format version supported by the integration configuration (commonly `1.0` or `2.0`).
+- With payload format **2.0**, you can configure a simple response: `isAuthorized: true` or `isAuthorized: false`, with optional context.
+- With an IAM-policy response format, the authorizer returns a policy document and principal information.
+- When caching is enabled, make sure the identity sources distinguish requests that should receive different authorization decisions.
+
+Do not confuse REST API TOKEN/REQUEST authorizer types with HTTP API payload format versions. They are different configuration concepts.
+
+### What can a Lambda authorizer check?
+
+Common examples include:
+
+- Validate custom or third-party access tokens.
+- Check roles and permissions (RBAC), such as `admin`, `analyst`, or `reader`.
+- Check whether a user belongs to a requested tenant or organization.
+- Validate selected headers or request metadata.
+- Apply custom subscription or entitlement rules.
+- Return trusted identity metadata—such as `userId`, `role`, or `tenantId`—in the authorizer context for the backend to consume.
+
+**GenAI/RAG example:** A company exposes a document Q&A API. The authorizer validates the caller and determines the user's identity and organization. It passes trusted identity attributes to the backend. The backend then uses those attributes to restrict retrieval to documents the user is allowed to access. The authorizer's Allow decision must not be interpreted as permission to retrieve every document.
+
+### Caching: performance versus authorization freshness
+
+Authorizer caching reduces repeated Lambda invocations and can lower latency and cost, but it also means a previous decision can be reused until the cache entry expires.
+
+- Set a TTL that reflects how quickly role, account, token, or tenant changes must take effect.
+- Ensure the cache key includes every identity source that can change the authorization decision.
+- Be careful with REST API policy caching: a cached IAM policy may be reused for multiple requests within its cache scope. Make sure its resource scope is appropriate, or disable caching when safe reuse cannot be guaranteed.
+- Consider token expiration and revocation. A cached Allow decision can remain usable until the cache entry expires, even if the underlying credential or entitlement changes.
+- Do not put secrets or sensitive personal data in authorizer context or logs.
+
+### Authorizer result: simplified examples
+
+**IAM policy response (commonly used by REST API Lambda authorizers and supported HTTP API configurations):**
+
+```json
+{
+  "principalId": "user-123",
+  "policyDocument": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Action": "execute-api:Invoke",
+        "Effect": "Allow",
+        "Resource": "arn:aws:execute-api:region:account:api-id/stage/GET/orders"
+      }
+    ]
+  },
+  "context": {
+    "userId": "user-123",
+    "role": "orders-reader",
+    "tenantId": "tenant-42"
+  }
+}
+```
+
+**HTTP API payload format 2.0 simple response (when simple responses are enabled):**
+
+```json
+{
+  "isAuthorized": true,
+  "context": {
+    "userId": "user-123",
+    "role": "orders-reader"
+  }
+}
+```
+
+These are illustrative response shapes. Use the exact response contract and ARN/resource format required by the selected API type and authorizer payload version.
+
+### Lambda authorizer versus other authorization options
+
+| Option | Best fit | Key distinction |
+|---|---|---|
+| IAM authorization | AWS principals and service-to-service calls | Uses SigV4-signed requests and IAM policy evaluation. |
+| JWT/Cognito authorizer | Standard JWT-based user authentication | API Gateway validates supported JWT claims; no custom Lambda invocation is needed for each uncached request. |
+| Lambda authorizer | Custom tokens or application-specific authorization rules | Runs custom code to decide whether a request should proceed. |
+| API key / usage plan | API consumer identification, metering, and usage controls | Not a user authentication mechanism and should not be the only access control. |
+
+### AIP-C01 and interview cheat sheet
+
+| If the question says… | Think about… |
+|---|---|
+| Custom or third-party token validation | Lambda authorizer |
+| One bearer token in Authorization header (REST API) | TOKEN authorizer |
+| Authorization depends on multiple headers/query/context values (REST API) | REQUEST authorizer |
+| Standard identity-provider JWT validation | HTTP API JWT authorizer or suitable Cognito/JWT integration |
+| Need custom RBAC or tenant membership checks | Lambda authorizer plus backend data authorization |
+| Avoid invoking authorizer Lambda on every request | Enable caching carefully; design identity-source cache keys and TTL |
+| Identity source is missing | API Gateway may reject before authorizer Lambda runs |
+| Need to pass user/role/tenant metadata downstream | Return supported authorizer context values |
+| A request is denied | API Gateway blocks the integration; client sees an authorization error |
+| Need document-level security in RAG | Enforce tenant/document filters in the retrieval/backend layer too |
+
+**Common mistakes**
+- Treating API keys as authentication.
+- Assuming REST API TOKEN/REQUEST labels are also the HTTP API authorizer configuration model.
+- Enabling caching without including all authorization-relevant identity sources.
+- Returning a broad cached IAM policy that unintentionally permits or denies other resources.
+- Trusting client-supplied tenant IDs instead of values derived from validated identity.
+- Assuming authorizer Allow replaces backend business authorization.
+- Placing secrets or excessive personal data in authorizer context.
+
+### Official references
+
+- [Using API Gateway Lambda authorizers](https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-use-lambda-authorizer.html)
+- [Lambda authorizers for HTTP APIs](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-lambda-authorizer.html)
+- [Lambda authorizers for REST APIs](https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-use-lambda-authorizer.html)
