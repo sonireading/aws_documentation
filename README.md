@@ -11,11 +11,18 @@ A living collection of architecture diagrams, AWS notes, Kubernetes examples, an
 - [EKS pod networking and traffic flow](architecture/eks-pod-networking.md)
 - [AWS Step Functions — ecommerce order submission](architecture/step-functions-ecommerce-order.md)
 - [Amazon Augmented AI (A2I) — invoice human review](architecture/amazon-a2i-invoice-human-review.md)
+- [Amazon API Gateway — GenAI architecture and AIP-C01 study notes](architecture/api-gateway-genai-architecture.md)
 - [Security and operations checklist](operations/security-and-operations.md)
 - [Node.js code check-in and AWS CodePipeline deployment](deployment/nodejs-code-checkin-and-deployment.md)
 - [CodeBuild build and ECR publishing buildspec](deployment/buildspec-build.yml)
 - [CodeBuild deployment buildspec for EKS](deployment/buildspec-deploy.yml)
 - [Example ALB Ingress manifest](kubernetes/ingress-example.yaml)
+
+## API Gateway GenAI architecture diagram
+
+[Open the API Gateway GenAI RAG diagram](images/api-gateway-genai-rag.svg)
+
+The example shows API Gateway protecting a GenAI document Q&A API, with authorization, Lambda orchestration, Bedrock Knowledge Bases retrieval, Bedrock model invocation, and supporting data/monitoring services.
 
 ## AWS Step Functions architecture diagram
 
