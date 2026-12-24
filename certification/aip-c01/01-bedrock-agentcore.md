@@ -85,8 +85,8 @@ The following details are important enough to memorize only after checking the c
 
 | Topic | Detail to capture | Current status | Exam / design significance |
 |---|---|---|---|
-| Execution isolation | User-reported detail: Runtime uses isolated microVMs per session | **Needs official verification** | Understand the isolation boundary and what it does—and does not—guarantee |
-| Maximum workload duration | User-reported detail: workloads can run for up to 8 hours | **Needs official verification** | Distinguish long-running agent workloads from request/response assumptions |
+| **Session isolation boundary** | Reported behavior: each Runtime session is hosted in its own isolated microVM. Treat this as an execution-isolation boundary—not proof of tenant authorization, data classification, or downstream access control. | **UNVERIFIED — confirm in current AWS docs** | Understand session isolation and its security limits |
+| **Maximum session/workload duration** | Reported maximum: **up to 8 hours**. Confirm whether this is the maximum session lifetime, asynchronous job duration, or another workload limit, and check applicable Runtime mode/API and configuration. | **UNVERIFIED — confirm exact scope and conditions** | Long-running workload design and numeric exam questions |
 | Session lifecycle | Exact session creation, reuse, termination, and cleanup behavior | **Needs verification** | Affects state management and isolation assumptions |
 | Invocation model | Supported invocation patterns, request handling, streaming, and response behavior | **Needs verification** | Determines how the application integrates with Runtime |
 | Scaling and concurrency | Scaling model, concurrency behavior, quotas, and throttling | **Needs verification** | Important for burst traffic and capacity planning |
@@ -96,6 +96,11 @@ The following details are important enough to memorize only after checking the c
 | Security | Runtime identity, credential handling, session boundaries, and logging exposure | **Needs verification** | Avoids treating isolation as a substitute for authorization |
 | Observability | Available logs, traces, metrics, and correlation identifiers | **Needs verification** | Supports production troubleshooting |
 | Cost | Billing dimensions and cost drivers | **Needs verification** | Supports workload and architecture choices |
+
+**High-priority facts to verify (do not memorize as confirmed yet):**
+
+- **MicroVM isolation:** the reported design is one isolated microVM per Runtime session. Verify the exact AWS wording and what resources are isolated. Do not translate this into an absolute guarantee that data can never leak; application bugs, shared external stores, credentials, logs, and downstream authorization remain separate concerns.
+- **8-hour duration:** the reported maximum is up to 8 hours. Verify the precise limit name, whether it applies to a session or asynchronous workload, supported Runtime configuration/mode, and whether idle timeout is a separate setting.
 
 **Important distinction:** Session isolation is not the same as user authorization. Even if the runtime provides an isolated execution environment, the application and downstream services must still enforce tenant, user, and resource-level access controls.
 
