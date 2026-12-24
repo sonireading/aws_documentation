@@ -48,14 +48,13 @@ For limits, record the scope and conditions. For example, distinguish a per-requ
 | Policy | Active policies use default-deny and forbid-wins semantics. | Per-policy LOG_ONLY can test without affecting the enforced decision. PDF pp. 2,634–2,635. | **Verified** |
 | Evaluations | Built-in evaluators are preconfigured and not modifiable; third-party evaluators include DeepEval and AutoEval; custom evaluators can be LLM-judge or Lambda code-based. | Evaluator types and providers are distinct. PDF pp. 2,761–2,762, 2,918–2,919. | **Verified** |
 | Evaluations | Evaluation types include online, on-demand, and batch. | Online evaluation supports session sampling and conditional filtering. PDF pp. 2,762 onward. | **Verified** |
-| Observability | Detailed signal inventory, retention, quotas, and pricing dimensions | Requires focused extraction from the relevant guide sections. | **Needs focused verification** |
-| Browser | Browser isolation, network/destination controls, session lifecycle, quotas, and failure behavior | Requires focused extraction from the relevant guide sections. | **Needs focused verification** |
-| Code Interpreter | Execution isolation, supported runtimes/packages, file/network access, resource/time limits, and quotas | Requires focused extraction from the relevant guide sections. | **Needs focused verification** |
-| Runtime | Invocation payloads, streaming, concurrency, throttling, networking, deployment, and cost | Not covered by the Runtime facts extracted so far. | **Needs focused verification** |
-| Gateway | Full target quotas, payload limits, timeouts, throttling, and pricing | Not covered by the Gateway facts extracted so far. | **Needs focused verification** |
+| Observability | Complete metric inventory, retention defaults, and service-specific quotas | Core signals, Transaction Search setup, and cost dimensions extracted; remaining details still need review. | **Needs focused verification** |
+| Browser | Network isolation/destination controls and detailed failure behavior | Core session, hardware, disk, stream, profile, proxy, and API-rate quotas extracted. | **Needs focused verification** |
+| Code Interpreter | Supported runtimes/packages, network access, and detailed execution isolation behavior | Core session, hardware, disk, payload, timeout, and API-rate quotas extracted. | **Needs focused verification** |
+| Runtime | Networking modes, deployment behavior, and full compute-type cost model | Core invocation, streaming, concurrency, and throttling limits extracted. | **Needs focused verification** |
+| Gateway | Pricing and target-specific behavior | Core resource, payload, timeout, and tool-call quotas extracted. | **Needs focused verification** |
 | Identity | Full provider support matrix, token TTLs, rate quotas, and credential-provider quotas | Some patterns verified; complete matrix and quotas remain to be extracted. | **Needs focused verification** |
 | Memory | Complete quotas, retrieval limits, record limits, and pricing | Strategy and TTL behavior verified; complete limits not yet extracted. | **Needs focused verification** |
-
 | Runtime | Synchronous request timeout 15 minutes; request/response payload 100 MB; streaming chunk 10 MB; streaming connection 60 minutes. | Runtime invocation limits; not session lifetime. PDF p. 4,451. | **Verified** |
 | Runtime | Asynchronous job maximum is 8 hours on microVMs and 14 days on Instances. | Compute-type dependent; Instances duration is bounded by Runtime maxLifetime. PDF pp. 4,451–4,452. | **Verified** |
 | Runtime | Platform V2 concurrent connections per session: 150 plus 50 per vCPU. | Includes requests, WebSockets, and SSE; resource configuration affects effective ceiling. PDF p. 4,452. | **Verified** |
