@@ -22,8 +22,8 @@ For limits, record the scope and conditions. For example, distinguish a per-requ
 
 | Capability | Fact to verify and record | Status | Why it matters |
 |---|---|---|---|
-| Runtime | Execution isolation model, including whether execution uses isolated microVMs per session | **Needs verification** | Understand the actual isolation boundary; do not infer authorization guarantees |
-| Runtime | Maximum workload/session duration; user-reported figure is up to 8 hours | **Needs verification** | Long-running workload design and exam limit questions |
+| Runtime | **Reported:** each session runs in an isolated microVM. Verify exact AWS wording, isolation scope, lifecycle, and any exceptions; this does not replace tenant/user authorization. | **UNVERIFIED — official source check required** | Understand the execution-isolation boundary without overstating its security guarantee |
+| Runtime | **Reported maximum:** up to **8 hours**. Verify whether this is maximum session lifetime, asynchronous job duration, or another workload limit; record applicable Runtime mode/API, configuration, and idle-timeout distinction. | **UNVERIFIED — exact scope/conditions required** | Long-running workload design and numeric exam questions |
 | Runtime | Session lifecycle, reuse, termination, and cleanup semantics | **Needs verification** | State management and cross-session design |
 | Runtime | Invocation patterns, streaming behavior, request/response constraints | **Needs verification** | Application integration |
 | Runtime | Concurrency, scaling, throttling, and service quotas | **Needs verification** | Capacity planning |
@@ -43,7 +43,12 @@ For limits, record the scope and conditions. For example, distinguish a per-requ
 | Browser | Browser isolation, network access, session handling, and supported interaction constraints | **Needs verification** | Web automation security |
 | Code Interpreter | Execution isolation, language/runtime support, network/file access, and resource limits | **Needs verification** | Safe code execution |
 
-**User-identified Runtime details:** The microVM-per-session isolation detail and the “up to 8 hours” workload-duration figure were raised during study review. They are deliberately recorded as **Needs verification** until confirmed in the current official AWS documentation. Do not memorize them as verified exam facts yet.
+**High-priority, user-identified Runtime details (not yet independently verified):**
+
+1. **MicroVM per session:** reported session-level execution isolation. Verify the current AWS description and precise isolation boundary. Avoid absolute claims such as “data can never leak”; authorization, shared external systems, credentials, and application behavior remain separate controls.
+2. **Up to 8 hours:** reported maximum duration. Verify whether the number refers to maximum session lifetime, asynchronous job duration, or another limit; capture the applicable Runtime mode/API, configurability, conditions, and distinction from idle timeout.
+
+Both remain **UNVERIFIED**. Do not memorize them as confirmed exam facts until checked against the current official AWS Runtime and quotas documentation.
 
 ## 3. Chapter completeness gate
 
