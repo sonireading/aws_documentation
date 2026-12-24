@@ -79,32 +79,47 @@ Design considerations include:
 **Scenario:** A team has built a custom Python agent using its preferred framework. It needs a managed environment to deploy and run the agent.  
 **Best starting point:** Evaluate AgentCore Runtime. Add Gateway and Identity where the tool and access requirements call for them.
 
-### Runtime technical facts and limits — verification register
+### Runtime technical facts and limits — verified against the AWS Developer Guide
 
-The following details are important enough to memorize only after checking the current AWS documentation. Do not treat a remembered number or secondary summary as authoritative.
+**Source checked:** [Amazon Bedrock AgentCore Developer Guide (PDF)](https://docs.aws.amazon.com/pdfs/bedrock-agentcore/latest/devguide/bedrock-agentcore-dg.pdf), reviewed 2026-12-24. Page references below refer to the supplied PDF edition; recheck the live guide before relying on limits for production.
 
-| Topic | Detail to capture | Current status | Exam / design significance |
-|---|---|---|---|
-| **Session isolation boundary** | Reported behavior: each Runtime session is hosted in its own isolated microVM. Treat this as an execution-isolation boundary—not proof of tenant authorization, data classification, or downstream access control. | **UNVERIFIED — confirm in current AWS docs** | Understand session isolation and its security limits |
-| **Maximum session/workload duration** | Reported maximum: **up to 8 hours**. Confirm whether this is the maximum session lifetime, asynchronous job duration, or another workload limit, and check applicable Runtime mode/API and configuration. | **UNVERIFIED — confirm exact scope and conditions** | Long-running workload design and numeric exam questions |
-| Session lifecycle | Exact session creation, reuse, termination, and cleanup behavior | **Needs verification** | Affects state management and isolation assumptions |
-| Invocation model | Supported invocation patterns, request handling, streaming, and response behavior | **Needs verification** | Determines how the application integrates with Runtime |
-| Scaling and concurrency | Scaling model, concurrency behavior, quotas, and throttling | **Needs verification** | Important for burst traffic and capacity planning |
-| Resources | CPU, memory, storage, and other runtime resource constraints | **Needs verification** | Determines workload suitability |
-| Networking | Inbound/outbound connectivity, VPC options, and network restrictions | **Needs verification** | Important for private enterprise APIs and data boundaries |
-| Deployment | Supported packaging, agent frameworks, configuration, and deployment lifecycle | **Needs verification** | Determines operational model |
-| Security | Runtime identity, credential handling, session boundaries, and logging exposure | **Needs verification** | Avoids treating isolation as a substitute for authorization |
-| Observability | Available logs, traces, metrics, and correlation identifiers | **Needs verification** | Supports production troubleshooting |
-| Cost | Billing dimensions and cost drivers | **Needs verification** | Supports workload and architecture choices |
+| Topic | Verified behavior / value | Scope and exam significance |
+|---|---|---|
+| **Session isolation** | Each Runtime session gets a dedicated microVM with isolated CPU, memory, and filesystem. After session completion, the microVM is terminated and memory is sanitized. | Execution isolation; it does not replace application authorization or controls over external/shared systems. (PDF p. 655) |
+| **Session-to-user binding** | On platform V1 and Instances, AgentCore does not enforce session-to-user mappings; the client backend must bind users to their own session IDs. On platform V2 using microVMs, sessions created with a user identity are pinned to that user; sessions created without a user identity are not pinned. | Do not assume a session ID is an authenticated user identity. Backend binding remains important. (PDF p. 655) |
+| **Default idle session timeout** | 900 seconds (15 minutes). | Configurable with `idleRuntimeSessionTimeout`. (PDF pp. 482–485) |
+| **Default microVM maximum lifetime** | 28,800 seconds (8 hours). | Configurable with `maxLifetime`; microVM execution environment is terminated at the maximum regardless of activity. The session can continue with a newly provisioned microVM. (PDF pp. 483–491, 4,457–4,458) |
+| **MicroVM lifecycle configuration range** | 60–28,800 seconds for both idle timeout and max lifetime. | `idleRuntimeSessionTimeout` must be less than or equal to `maxLifetime`. Values are seconds. (PDF pp. 483–489) |
+| **Instances compute type** | Lifecycle settings can extend to 1,209,600 seconds (14 days), subject to capacity-provider configuration. | Do not apply the 8-hour microVM maximum to Instances. (PDF pp. 483–484, 4,457–4,458) |
+| **Session affinity** | The session header routes subsequent requests to the same microVM. Without a consistent session ID, requests may reach a new microVM and incur cold-start latency. | Capture and reuse the returned session ID. Header varies by protocol (MCP uses `Mcp-Session-Id`; HTTP/A2A/AG-UI use the Runtime session header). (PDF p. 481) |
+| **Code version during a session** | A microVM session uses the code artifact deployed when that microVM was created. Existing sessions can continue using the previous version after a runtime code update until they terminate and new sessions are created. | Deployment updates may not immediately change code in already-running sessions. (PDF p. 490) |
+| **Storage** | The guide's Runtime session storage limits table reports a maximum of 1 GB per session; additional filesystem metadata and path constraints are listed separately. | Treat as a session storage limit, not a general container or account storage quota. Recheck the live quota page before implementation. (PDF p. 4,459) |
 
-**High-priority facts to verify (do not memorize as confirmed yet):**
+**Important interpretation of the 8-hour fact:** The 8-hour figure is the default `maxLifetime` and also the maximum configurable lifecycle value for microVM-based Runtime sessions. It is not a blanket statement that every arbitrary background job is guaranteed to run for eight hours. The runtime microVM is terminated at that maximum regardless of activity. Instances compute type has a separate lifecycle model and can support up to 14 days, subject to its capacity provider.
 
-- **MicroVM isolation:** the reported design is one isolated microVM per Runtime session. Verify the exact AWS wording and what resources are isolated. Do not translate this into an absolute guarantee that data can never leak; application bugs, shared external stores, credentials, logs, and downstream authorization remain separate concerns.
-- **8-hour duration:** the reported maximum is up to 8 hours. Verify the precise limit name, whether it applies to a session or asynchronous workload, supported Runtime configuration/mode, and whether idle timeout is a separate setting.
+**Security nuance:** MicroVM isolation is a strong execution boundary, not an absolute guarantee that an application's data can never be exposed. The guide notes that code running inside the microVM can access execution-role credentials through the metadata endpoint; scope the execution role carefully. Application/backend authorization, session-to-user mapping, shared external stores, logs, and downstream service authorization remain separate responsibilities. (PDF p. 655)
 
-**Important distinction:** Session isolation is not the same as user authorization. Even if the runtime provides an isolated execution environment, the application and downstream services must still enforce tenant, user, and resource-level access controls.
+**Session behavior to remember:**
+- Each unique `runtimeSessionId` provisions its own microVM.
+- Reusing the same session ID reuses the session's microVM while it remains active.
+- The idle timer resets when the same session is invoked again.
+- The maximum-lifetime timer begins when the microVM is first created and cannot be reset.
+- When a microVM is terminated, the session can be resumed with a newly provisioned microVM.
+- Termination can take up to 15 seconds for logging and process completion. (PDF pp. 482–491)
 
-**How to study a numeric limit:** Record the exact limit, its unit, whether it is a hard limit or configurable timeout, the scope it applies to (request, session, workload, or account), and the AWS documentation page/date where it was verified. Do not generalize a limit across Runtime, Gateway, or other AgentCore capabilities.
+### Runtime facts still requiring a separate focused review
+
+The supplied guide contains extensive Runtime sections. The following are not marked verified merely because session isolation and lifecycle were confirmed:
+
+| Topic | What still needs extraction / validation | Status |
+|---|---|---|
+| Invocation and streaming | Request/response payload limits, streaming behavior, supported protocols, invocation timeouts, error responses | **Needs focused verification** |
+| Scaling and quotas | Concurrent sessions, account/Region quotas, throttling, adjustable quotas | **Needs focused verification** |
+| Networking | Public/VPC network modes, outbound access, private connectivity, DNS and security group requirements | **Needs focused verification** |
+| Deployment | Artifact formats, supported frameworks, startup/health behavior, endpoint/version lifecycle | **Needs focused verification** |
+| Cost | Runtime billing dimensions, compute type differences, session duration and storage cost drivers | **Needs focused verification** |
+
+**How to study a numeric limit:** Record its exact name, unit, scope (request/session/workload/account/Region), compute type, whether it is configurable, exceptions, source page, and review date. Never generalize a Runtime limit to Gateway or another AgentCore capability.
 
 ## 4. Gateway — connect agents to tools
 
@@ -296,7 +311,104 @@ Treat files and generated code as untrusted. Use an appropriately constrained ex
 
 **Scenario:** A finance assistant must calculate monthly totals from an uploaded CSV. Code execution is a better fit for deterministic arithmetic than asking a language model to do calculations in free-form text.
 
-## 12. Capability selection cheat sheet
+## 12. Verified implementation details from the AWS Developer Guide
+
+**Source checked:** [Amazon Bedrock AgentCore Developer Guide (PDF)](https://docs.aws.amazon.com/pdfs/bedrock-agentcore/latest/devguide/bedrock-agentcore-dg.pdf), reviewed 2026-12-24. PDF page references identify the sections reviewed in this edition.
+
+### Gateway — target types, schemas, and authorization
+
+The Gateway workflow has distinct ingress and egress security boundaries:
+
+1. Define tools using schemas, including OpenAPI specifications for REST APIs or JSON schemas for Lambda functions.
+2. Create the Gateway endpoint, which serves as an MCP entry point.
+3. Add targets that route tool calls to the underlying services.
+4. Configure **inbound authorization** to control who can call the Gateway and **outbound authorization** for how the Gateway authenticates to downstream targets.
+5. Connect the agent to the Gateway MCP endpoint. (PDF pp. 1,173–1,174)
+
+Important OpenAPI target details:
+- OpenAPI 3.0 and 3.1 are supported; Swagger 2.0 is not.
+- Every operation exposed as a tool needs an `operationId`; it becomes the MCP tool name.
+- `application/json` is the fully supported content type.
+- Complex schema constructs such as `oneOf`, `anyOf`, and `allOf` are not supported.
+- Certain parameter serialization features are not supported.
+- ToolSpec constraints of the downstream model can also cause invocation failures for unsupported property names or lengths. (PDF pp. 950–951)
+
+Outbound authorization options depend on target type. For OpenAPI targets, the guide documents IAM SigV4, OAuth, API key, and preview JWT-SVID patterns. SigV4 works only when the target service natively verifies SigV4; the guide lists API Gateway, Lambda Function URLs, and AgentCore Gateway as compatible examples. ALB and direct EC2 endpoints do not natively verify SigV4 and therefore need another supported authorization method. (PDF pp. 954–955)
+
+Gateway also supports HTTP passthrough targets for protocols such as MCP, A2A, INFERENCE, and CUSTOM. Passthrough forwards to the HTTPS endpoint and does not perform protocol translation. Schema requirements vary by protocol; CUSTOM targets need a schema for guardrail support. (PDF pp. 1,092–1,093)
+
+**Exam trap:** Do not collapse inbound and outbound authorization into one setting. Inbound protects access to Gateway; outbound protects Gateway's access to the target.
+
+### Identity — workload identity and delegated user access
+
+AgentCore Identity supports workload identity and credential-provider patterns. A key distinction is between:
+- **Workload identity:** identifies the agent/application workload.
+- **User identity:** identifies the end user whose permissions may need to be carried downstream.
+- **Credential provider:** stores/configures credentials and obtains downstream tokens or API keys.
+
+The guide documents on-behalf-of (OBO) token exchange. It allows an agent to exchange an inbound user token for an audience-scoped downstream token while propagating both the caller's and agent's identity. The downstream authorization server makes the final decision about scopes and delegation. Supported patterns include OAuth 2.0 Token Exchange (RFC 8693) and JWT authorization grant (RFC 7523), depending on the identity provider. (PDF pp. 1,617–1,621)
+
+Security points:
+- Scope IAM permissions to specific workload identities and credential providers rather than using broad wildcards.
+- A successful credential-provider call does not mean a token is automatically available; for OAuth user-delegated access, the user may first need to complete authorization.
+- Treat user IDs supplied to APIs as trusted only when derived from authenticated context. The guide recommends JWT-based identity validation when a JWT is available. (PDF pp. 1,647–1,649, 1,666–1,668)
+
+### Memory — strategy types and record retention
+
+AgentCore Memory documents three strategy approaches:
+- **Built-in strategies:** managed extraction/consolidation algorithms.
+- **Built-in with overrides:** managed pipeline with customization of supported prompts/model choices.
+- **Self-managed strategies:** the application owns extraction/consolidation and record schema; AgentCore Memory provides storage and retrieval capabilities. (PDF pp. 699–701, 740–741)
+
+Built-in strategy concepts:
+- **Semantic:** extracts factual information/context.
+- **User preference:** extracts user preferences.
+- **Summary:** condenses a session so an agent can recover key context without replaying the entire conversation.
+- **Episodic:** records structured episodes such as scenario, intent, actions, outcomes, and artifacts, and can reflect across episodes. (PDF pp. 701–706)
+
+Long-term memory records do not expire by default. Optional record TTL can be configured using `recordExpirySpecification`; `recordExpiryDurationDays` has a minimum of 31 days. TTL changes apply to records generated after the configuration change; existing records keep their original expiry. Expired records are removed asynchronously and deletion can take a few days, so an expired record may still appear in read operations during that period. For immediate removal, explicitly delete the record. Configuring/removing TTL requires the additional IAM permission `bedrock-agentcore:UpdateMemoryRecordExpirySpecification`. (PDF pp. 814–816)
+
+**Exam trap:** A TTL is not an exact-time deletion guarantee. If immediate deletion is required, use the explicit delete operation and account for the service's documented behavior.
+
+### Policy — Cedar/Dogwood, enforcement modes, and scope
+
+Policy in AgentCore uses Cedar-compatible policy expressions to control agent access to tools and data through Gateway. The guide also documents Dogwood extensions for session-aware temporal conditions and guardrail-derived signals. (PDF pp. 2,464–2,478)
+
+Two Gateway policy-engine modes:
+- `LOG_ONLY`: evaluate and log policy decisions, but do not enforce them.
+- `ENFORCE`: allow or deny tool operations according to policy decisions. (PDF pp. 2,663–2,665)
+
+Additional details:
+- Enforcement applies to MCP tool calls; the guide states that MCP prompts and resources operations are always allowed by Gateway regardless of policy mode.
+- Tool listing is a metadata action. A tool may appear in a listing if there are circumstances under which it could be permitted; the actual invocation is evaluated separately with full request parameters.
+- The policy engine uses default-deny and forbid-wins semantics for active policies.
+- Per-policy `LOG_ONLY` can test a policy on live traffic without changing the enforced decision. (PDF pp. 2,634–2,665)
+
+**Exam traps:**
+- A tool appearing in `tools/list` is not proof that a particular invocation is authorized.
+- Gateway-wide `LOG_ONLY` is not enforcement; tool calls can succeed regardless of forbid policies.
+- Policy is an enforcement control at the Gateway boundary, not a replacement for backend authorization or IAM.
+
+### Evaluations — evaluator types and evaluation timing
+
+The guide distinguishes:
+- **Built-in evaluators:** AWS-managed, preconfigured LLM-as-judge evaluators; their configurations cannot be modified.
+- **Third-party evaluators:** managed evaluators from DeepEval and AutoEval.
+- **Custom evaluators:** custom LLM-as-judge evaluators and code-based evaluators implemented with AWS Lambda. (PDF pp. 2,761–2,762, 2,918–2,919)
+
+Evaluation timing includes:
+- **Online:** continuously evaluates sampled/filtered production sessions.
+- **On-demand:** evaluates selected sessions or traces when requested.
+- **Batch:** evaluates a collection of sessions/traces as a batch.
+
+Online evaluation can sample a percentage of sessions or apply conditional filters, then aggregate scores and support investigation of low-scoring sessions. (PDF pp. 2,762 onward)
+
+### Observability, Browser, and Code Interpreter — remaining validation
+
+These capabilities have dedicated sections in the guide, but their full technical constraints have not yet been extracted into this chapter. Do not memorize specific Browser or Code Interpreter limits, networking assumptions, or Observability retention/pricing values from this summary. These remain on the focused-review checklist below.
+
+
+## 13. Capability selection cheat sheet
 
 | Requirement | Capability to investigate |
 |---|---|
@@ -315,7 +427,7 @@ Treat files and generated code as untrusted. Use an appropriately constrained ex
 
 These are first-choice mappings, not claims that each capability works alone. Real solutions commonly combine several.
 
-## 13. Important comparisons and exam traps
+## 14. Important comparisons and exam traps
 
 ### AgentCore vs Amazon Bedrock Agents
 
@@ -359,7 +471,7 @@ A content filter is not a substitute for access control.
 7. Ignoring tenant isolation or trusting tenant IDs supplied in a prompt.
 8. Treating an agent as a deterministic workflow engine when explicit workflow state and approvals are required.
 
-## 14. End-to-end architecture scenarios
+## 15. End-to-end architecture scenarios
 
 ### A. Ecommerce customer support
 
@@ -398,7 +510,7 @@ Retrieval must not return documents the employee is not authorized to access. Hi
 
 Do not let the model's natural-language response be the only evidence that a refund or cancellation occurred.
 
-## 15. AIP-C01-style practice scenarios
+## 16. AIP-C01-style practice scenarios
 
 These are original practice questions. Select the best answer before opening the explanation.
 
@@ -510,7 +622,7 @@ D. Store invoice status permanently in Memory
 <summary><strong>Correct: B.</strong> A stable API is generally more reliable and easier to validate than browser automation. Browser interaction may be appropriate when the workflow is only available through a website.</summary>
 </details>
 
-## 16. Quick revision sheet
+## 17. Quick revision sheet
 
 | If the requirement says… | Think about… |
 |---|---|
@@ -527,7 +639,7 @@ D. Store invoice status permanently in Memory
 | Employee-specific document access | Authorization in retrieval/data path |
 | Sensitive or irreversible action | Backend validation and approval workflow |
 
-## 17. Official AWS references
+## 18. Official AWS references
 
 - [Amazon Bedrock AgentCore documentation](https://docs.aws.amazon.com/bedrock-agentcore/)
 - [Amazon Bedrock documentation](https://docs.aws.amazon.com/bedrock/)
