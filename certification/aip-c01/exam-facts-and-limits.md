@@ -48,7 +48,21 @@ For limits, record the scope and conditions. For example, distinguish a per-requ
 | Policy | Active policies use default-deny and forbid-wins semantics. | Per-policy LOG_ONLY can test without affecting the enforced decision. PDF pp. 2,634–2,635. | **Verified** |
 | Evaluations | Built-in evaluators are preconfigured and not modifiable; third-party evaluators include DeepEval and AutoEval; custom evaluators can be LLM-judge or Lambda code-based. | Evaluator types and providers are distinct. PDF pp. 2,761–2,762, 2,918–2,919. | **Verified** |
 | Evaluations | Evaluation types include online, on-demand, and batch. | Online evaluation supports session sampling and conditional filtering. PDF pp. 2,762 onward. | **Verified** |
-| Observability | Complete metric inventory, retention defaults, and service-specific quotas | Core signals, Transaction Search setup, and cost dimensions extracted; remaining details still need review. | **Needs focused verification** |
+| Browser | Proxy is browser-level and set at session start; HTTP/HTTPS supported, SOCKS4/SOCKS5 unsupported. Proxy use does not guarantee all traffic passes through it. | Runtime connection errors surface during use; changing proxy requires a new session. PDF pp. 2,230–2,231. | **Verified** |
+| Browser | Managed enterprise policies apply to every session created with a custom Browser and cannot be overridden; recommended policies apply only to the session where configured. | Policy JSON is stored in same-Region S3 bucket. PDF pp. 2,231–2,236. | **Verified** |
+| Browser | Custom root CA certificates can be loaded from Secrets Manager into Browser session trust store. | Supports private CA/TLS-interception trust; does not enforce proxy routing. PDF pp. 2,237–2,239. | **Verified** |
+| Browser | Web Bot Auth supports Cloudflare and HUMAN Security bot-control vendors in the reviewed guide. | Website/domain owner retains control and may still block/rate-limit traffic. PDF pp. 2,246–2,249. | **Verified** |
+| Code Interpreter | Supported language/runtime pairs: Python/python; JavaScript/nodejs or deno; TypeScript/nodejs or deno. | Node.js uses CommonJS for JavaScript and ECMAScript modules for TypeScript. PDF p. 2,114. | **Verified** |
+| Code Interpreter | Multiple sessions can be active per interpreter; each session has separate state/environment. Session data TTL is 30 days. | Retention of session data is distinct from active session timeout. PDF pp. 2,113–2,114. | **Verified** |
+| Code Interpreter | No managed session-storage option; documented persistent file options are S3 Files and EFS access points. | S3 Files/EFS mount workflow requires VPC network mode; configure IAM, subnets, security groups, and mount targets. PDF pp. 2,114–2,125. | **Verified** |
+| Identity | Inbound JWT authorizer is IdP-agnostic for OAuth 2.0-compatible providers and uses OIDC/OAuth discovery metadata and public keys. | Supports audience, client, scope, and required custom-claim validation. PDF pp. 1,609–1,611. | **Verified** |
+| Identity | Shared-issuer OIDC providers require an organization/tenant-identifying claim rule where applicable. | Example providers include GitHub Actions and GitLab; issuer alone may not distinguish tenants. PDF pp. 1,610–1,611. | **Verified** |
+| Memory | Raw event retention can be configured up to 365 days. | Getting-started walkthrough selects 30 days as its default; do not generalize that example to a universal service default. Existing events retain their original expiry after changes. PDF pp. 776, 783. | **Verified** |
+| Memory | Self-managed strategy triggers can use message count, idle timeout, or token count; batch writes can set request-level record TTL. | TTL change requires bedrock-agentcore:UpdateMemoryRecordExpirySpecification. PDF pp. 741, 748–749. | **Verified** |
+| Observability | Supported application logs can be delivered to CloudWatch Logs, S3, or Data Firehose; tracing is configured per resource and emits spans to CloudWatch Logs. | Resource-specific or shared span log-group destination depends on configuration. PDF pp. 2,310–2,316. | **Verified** |
+| Observability | Browser and Code Interpreter built-in metrics are batched at one-minute intervals; resource-usage logs can provide one-second CPU/memory data. | Usage-log destinations include CloudWatch Logs, S3, or Firehose when configured. PDF pp. 2,350–2,356. | **Verified** |
+| Observability | Identity usage metrics use AWS/Usage; authorization/resource-access metrics use AWS/Bedrock-AgentCore. | Identity spans/logs require observability to be enabled. PDF pp. 2,358–2,363. | **Verified** |
+| Observability | CloudWatch metric retention follows standard CloudWatch policies; log retention is controlled by the configured CloudWatch Logs retention policy. | No single AgentCore-specific fixed retention period should be assumed. PDF pp. 2,353–2,356. | **Verified** |
 | Browser | Network isolation/destination controls and detailed failure behavior | Core session, hardware, disk, stream, profile, proxy, and API-rate quotas extracted. | **Needs focused verification** |
 | Code Interpreter | Supported runtimes/packages, network access, and detailed execution isolation behavior | Core session, hardware, disk, payload, timeout, and API-rate quotas extracted. | **Needs focused verification** |
 | Runtime | Networking modes, deployment behavior, and full compute-type cost model | Core invocation, streaming, concurrency, and throttling limits extracted. | **Needs focused verification** |
@@ -87,11 +101,11 @@ TTL expiration is asynchronous, not immediate deletion at the exact expiry time.
 Remaining AgentCore review targets:
 - Runtime networking modes, deployment behavior, and full compute-type cost model. Invocation, streaming, concurrency, and core throttling limits are now extracted.
 - Gateway pricing and all target-specific behavior. Core resource, payload, timeout, and tool-call quotas are now extracted.
-- Identity provider support matrix, token TTLs, and credential-provider resource quotas.
-- Memory complete quotas, retrieval limits, record limits, and cost.
-- Observability complete metric inventory, retention defaults, and all service-specific quotas. Core signals, Transaction Search setup, and cost dimensions are now extracted.
-- Browser network isolation/destination controls and detailed failure behavior. Core session, hardware, disk, stream, profile, proxy, and API-rate limits are now extracted.
-- Code Interpreter supported runtimes/packages, network access, and detailed isolation behavior. Core session, hardware, disk, payload, timeout, and API-rate limits are now extracted.
+- Identity credential-provider quotas, complete provider-specific support matrix, and token lifetime/refresh edge cases. Inbound JWT authorizer behavior and tenant-claim validation are now verified.
+- Memory complete resource/event/record/retrieval quotas and pricing. Raw-event retention and self-managed trigger behavior are now verified.
+- Observability full metric inventory, service-specific quotas, and precise destination-specific cost calculations. Log/trace delivery, metric resolution, Identity namespaces, and retention behavior are now verified.
+- Browser network-layer isolation guarantees and detailed failure behavior. Proxy caveats, enterprise policy scopes, custom CA behavior, and Web Bot Auth vendor support are now verified alongside core quotas.
+- Code Interpreter package installation constraints, detailed network-egress behavior, and failure modes. Language/runtime pairs, session-data retention, and S3 Files/EFS VPC prerequisites are now verified alongside core quotas.
 
 ## 4. Chapter completeness gate
 
