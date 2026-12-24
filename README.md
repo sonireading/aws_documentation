@@ -6,6 +6,9 @@ A living collection of architecture diagrams, AWS notes, Kubernetes examples, an
 
 ## Guides
 
+- [AIP-C01 certification preparation — topic roadmap](certification/aip-c01/README.md)
+- [AIP-C01 — Amazon Bedrock AgentCore](certification/aip-c01/01-bedrock-agentcore.md)
+
 - [Node.js on Amazon EKS](architecture/nodejs-on-eks.md)
 - [ALB, Ingress, listener rules, and target groups](architecture/alb-ingress-target-groups.md)
 - [EKS pod networking and traffic flow](architecture/eks-pod-networking.md)
