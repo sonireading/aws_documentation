@@ -20,37 +20,67 @@ For limits, record the scope and conditions. For example, distinguish a per-requ
 
 ## 2. AgentCore facts and limits
 
-| Capability | Fact to verify and record | Status | Why it matters |
+**Source checked:** [Amazon Bedrock AgentCore Developer Guide (PDF)](https://docs.aws.amazon.com/pdfs/bedrock-agentcore/latest/devguide/bedrock-agentcore-dg.pdf). Reviewed 2026-12-24. Page numbers below refer to the supplied PDF edition. Recheck the live guide before production use or exam day.
+
+| Capability | Verified fact | Scope / conditions | Status |
 |---|---|---|---|
-| Runtime | **Reported:** each session runs in an isolated microVM. Verify exact AWS wording, isolation scope, lifecycle, and any exceptions; this does not replace tenant/user authorization. | **UNVERIFIED — official source check required** | Understand the execution-isolation boundary without overstating its security guarantee |
-| Runtime | **Reported maximum:** up to **8 hours**. Verify whether this is maximum session lifetime, asynchronous job duration, or another workload limit; record applicable Runtime mode/API, configuration, and idle-timeout distinction. | **UNVERIFIED — exact scope/conditions required** | Long-running workload design and numeric exam questions |
-| Runtime | Session lifecycle, reuse, termination, and cleanup semantics | **Needs verification** | State management and cross-session design |
-| Runtime | Invocation patterns, streaming behavior, request/response constraints | **Needs verification** | Application integration |
-| Runtime | Concurrency, scaling, throttling, and service quotas | **Needs verification** | Capacity planning |
-| Runtime | CPU, memory, storage, and other resource constraints | **Needs verification** | Workload suitability |
-| Runtime | Networking and VPC connectivity options / restrictions | **Needs verification** | Private enterprise connectivity |
-| Runtime | Deployment packaging, supported frameworks, configuration, and deployment lifecycle | **Needs verification** | Build and release design |
-| Runtime | Identity, credentials, session boundaries, and logging/security behavior | **Needs verification** | Secure execution |
-| Runtime | Logs, traces, metrics, and correlation support | **Needs verification** | Operations and troubleshooting |
-| Runtime | Billing dimensions and cost drivers | **Needs verification** | Cost optimization |
-| Gateway | Supported target types, protocols, tool schemas, and integration patterns | **Needs verification** | Tool connectivity choices |
-| Gateway | Authentication/authorization options and enforcement boundaries | **Needs verification** | Secure tool invocation |
-| Identity | Supported identity providers, token flows, credential handling, and supported delegation patterns | **Needs verification** | User vs workload identity |
-| Memory | Memory types, extraction/retrieval behavior, retention, and deletion controls | **Needs verification** | Durable context and privacy |
-| Policy | Supported policy language, enforcement points, evaluation semantics, and failure behavior | **Needs verification** | Enforceable agent action constraints |
-| Observability | Supported trace/log/metric signals, retention, integrations, and pricing dimensions | **Needs verification** | Production diagnosis |
-| Evaluations | Supported evaluators, datasets, metrics, and evaluation workflow constraints | **Needs verification** | Quality measurement |
-| Browser | Browser isolation, network access, session handling, and supported interaction constraints | **Needs verification** | Web automation security |
-| Code Interpreter | Execution isolation, language/runtime support, network/file access, and resource limits | **Needs verification** | Safe code execution |
+| Runtime | Each session runs in a dedicated microVM with isolated CPU, memory, and filesystem; after completion the microVM is terminated and memory sanitized. | Session execution boundary; does not replace tenant authorization. PDF p. 655. | **Verified** |
+| Runtime | Session-to-user mapping is not enforced by platform V1 or Instances; backend must bind users to session IDs. Platform V2 microVM sessions created with user identity are pinned to that user. | Platform version and compute-type dependent. PDF p. 655. | **Verified** |
+| Runtime | Default idle session timeout is 900 seconds (15 minutes). | Configurable with `idleRuntimeSessionTimeout`. PDF pp. 482–485. | **Verified** |
+| Runtime | Default microVM max lifetime is 28,800 seconds (8 hours). | Configurable with `maxLifetime`; microVM is terminated regardless of activity. PDF pp. 483–491. | **Verified** |
+| Runtime | MicroVM lifecycle configuration values range from 60 to 28,800 seconds. | Idle timeout must be <= maxLifetime. PDF pp. 483–489. | **Verified** |
+| Runtime | Instances compute type can support lifecycle values up to 1,209,600 seconds (14 days). | Subject to capacity-provider lifecycle configuration. PDF pp. 483–484, 4,457–4,458. | **Verified** |
+| Runtime | Same session header provides microVM stickiness; absent consistent session ID, a request may be routed to a new microVM. | Header depends on protocol; MCP uses `Mcp-Session-Id`. PDF p. 481. | **Verified** |
+| Runtime | Existing microVM sessions can continue using the code artifact deployed when they were created. | New code applies to newly provisioned sessions after old sessions terminate. PDF p. 490. | **Verified** |
+| Runtime | Maximum session storage size is 1 GB. | Per session; see the session storage limits table. PDF p. 4,459. | **Verified** |
+| Gateway | Gateway workflow supports OpenAPI specs for REST APIs and JSON schemas for Lambda functions; it exposes targets through an MCP endpoint. | Inbound and outbound authorization are separate controls. PDF pp. 1,173–1,174. | **Verified** |
+| Gateway | OpenAPI 3.0 and 3.1 supported; Swagger 2.0 unsupported. Each exposed operation needs `operationId`. | `application/json` fully supported; complex schema features such as oneOf/anyOf/allOf unsupported. PDF pp. 950–951. | **Verified** |
+| Gateway | Outbound SigV4 requires a target service that natively verifies SigV4. | API Gateway, Lambda Function URLs, and AgentCore Gateway are listed as compatible examples; ALB/direct EC2 are not. PDF pp. 954–955. | **Verified** |
+| Gateway | HTTP passthrough target protocol types include MCP, A2A, INFERENCE, and CUSTOM. | Passthrough does not translate protocols; schema requirements vary. PDF pp. 1,092–1,093. | **Verified** |
+| Identity | OBO token exchange can propagate both caller and agent identity to downstream services. | Supports RFC 8693 token exchange and RFC 7523 JWT authorization grant patterns depending on IdP. PDF pp. 1,617–1,621. | **Verified** |
+| Identity | Credential-provider access should be scoped to workload identity and provider ARNs. | Successful provider invocation does not guarantee an OAuth user token exists before user authorization. PDF pp. 1,666–1,668. | **Verified** |
+| Memory | Built-in strategy families include semantic, user preference, summary, and episodic. | Built-in, built-in-with-overrides, and self-managed strategy models have different ownership/customization. PDF pp. 699–706, 740–741. | **Verified** |
+| Memory | Long-term records do not expire by default; TTL minimum is 31 days. | TTL changes affect newly generated records; expiration deletion is asynchronous and can take a few days. PDF pp. 814–816. | **Verified** |
+| Memory | TTL configuration/removal requires `bedrock-agentcore:UpdateMemoryRecordExpirySpecification`. | Additional permission beyond the base create/update/batch action. PDF p. 816. | **Verified** |
+| Policy | Policy in AgentCore uses Cedar and supports Dogwood extensions for temporal and guardrail-derived conditions. | Policies are associated with Gateway policy engines. PDF pp. 2,464–2,478. | **Verified** |
+| Policy | Gateway policy-engine modes are `LOG_ONLY` and `ENFORCE`. | LOG_ONLY evaluates/logs without enforcing; ENFORCE allows/denies MCP tool calls. PDF pp. 2,663–2,665. | **Verified** |
+| Policy | Tool listing does not guarantee a subsequent invocation is authorized. | Actual tool call is separately evaluated using full input context. PDF pp. 2,664–2,665. | **Verified** |
+| Policy | Active policies use default-deny and forbid-wins semantics. | Per-policy LOG_ONLY can test without affecting the enforced decision. PDF pp. 2,634–2,635. | **Verified** |
+| Evaluations | Built-in evaluators are preconfigured and not modifiable; third-party evaluators include DeepEval and AutoEval; custom evaluators can be LLM-judge or Lambda code-based. | Evaluator types and providers are distinct. PDF pp. 2,761–2,762, 2,918–2,919. | **Verified** |
+| Evaluations | Evaluation types include online, on-demand, and batch. | Online evaluation supports session sampling and conditional filtering. PDF pp. 2,762 onward. | **Verified** |
+| Observability | Detailed signal inventory, retention, quotas, and pricing dimensions | Requires focused extraction from the relevant guide sections. | **Needs focused verification** |
+| Browser | Browser isolation, network/destination controls, session lifecycle, quotas, and failure behavior | Requires focused extraction from the relevant guide sections. | **Needs focused verification** |
+| Code Interpreter | Execution isolation, supported runtimes/packages, file/network access, resource/time limits, and quotas | Requires focused extraction from the relevant guide sections. | **Needs focused verification** |
+| Runtime | Invocation payloads, streaming, concurrency, throttling, networking, deployment, and cost | Not covered by the Runtime facts extracted so far. | **Needs focused verification** |
+| Gateway | Full target quotas, payload limits, timeouts, throttling, and pricing | Not covered by the Gateway facts extracted so far. | **Needs focused verification** |
+| Identity | Full provider support matrix, token TTLs, rate quotas, and credential-provider quotas | Some patterns verified; complete matrix and quotas remain to be extracted. | **Needs focused verification** |
+| Memory | Complete quotas, retrieval limits, record limits, and pricing | Strategy and TTL behavior verified; complete limits not yet extracted. | **Needs focused verification** |
 
-**High-priority, user-identified Runtime details (not yet independently verified):**
+### Important Runtime interpretation
 
-1. **MicroVM per session:** reported session-level execution isolation. Verify the current AWS description and precise isolation boundary. Avoid absolute claims such as “data can never leak”; authorization, shared external systems, credentials, and application behavior remain separate controls.
-2. **Up to 8 hours:** reported maximum duration. Verify whether the number refers to maximum session lifetime, asynchronous job duration, or another limit; capture the applicable Runtime mode/API, configurability, conditions, and distinction from idle timeout.
+The 8-hour figure is the default `maxLifetime` and the maximum lifecycle value for microVM-based Runtime sessions. It is not a guarantee that every arbitrary background job runs uninterrupted for eight hours. The microVM execution environment is terminated at the maximum regardless of activity. Instances compute type has a separate lifecycle model and can support up to 14 days subject to its capacity provider.
 
-Both remain **UNVERIFIED**. Do not memorize them as confirmed exam facts until checked against the current official AWS Runtime and quotas documentation.
+MicroVM isolation is not absolute application-level authorization. The guide notes that code inside the microVM can access execution-role credentials through the metadata endpoint; execution-role permissions must be scoped carefully. Session-to-user mapping and downstream resource authorization remain separate responsibilities.
+
+### Important Memory TTL interpretation
+
+TTL expiration is asynchronous, not immediate deletion at the exact expiry time. If immediate removal is required, explicitly delete the memory record. TTL changes do not retroactively change existing records' expiration.
+
 
 ## 3. Chapter completeness gate
+
+**AgentCore focused-review status (2026-12-24):** Runtime session isolation/lifecycle, Gateway core schema/authorization patterns, Identity OBO concepts, Memory strategy/TTL behavior, Policy enforcement basics, and Evaluations types have been checked against the supplied AWS Developer Guide PDF. This is a partial chapter audit, not a claim that every technical limit, quota, feature, or pricing detail has been extracted.
+
+Remaining AgentCore review targets:
+- Runtime invocation/streaming payloads, concurrency, quotas, networking, deployment, and cost.
+- Gateway target quotas, payload/timeouts, throttling, and pricing.
+- Identity provider support matrix, token TTLs, quotas, and credential-provider limits.
+- Memory complete quotas, retrieval limits, record limits, and cost.
+- Observability signal inventory, retention, quotas, integrations, and pricing.
+- Browser isolation/network/session/quotas/failure behavior.
+- Code Interpreter isolation/runtime/network/file/resource/time limits and quotas.
+
+## 4. Chapter completeness gate
 
 A chapter is not ready for final review until each applicable item has been addressed:
 
@@ -73,7 +103,7 @@ A chapter is not ready for final review until each applicable item has been addr
 
 If a detail does not apply, state why rather than silently skipping it.
 
-## 4. How to record a verified technical fact
+## 5. How to record a verified technical fact
 
 Use this template in chapter notes or in this register:
 
@@ -90,7 +120,7 @@ Use this template in chapter notes or in this register:
 | Status | Verified / Needs verification / Changed / recheck |
 | Exam significance | |
 
-## 5. Research workflow for every chapter
+## 6. Research workflow for every chapter
 
 1. Read the relevant sections of the current official AWS service documentation.
 2. Review the current exam guide and map the chapter to the exam domains and task statements.
@@ -101,14 +131,14 @@ Use this template in chapter notes or in this register:
 7. Run the chapter completeness gate.
 8. Recheck facts that are time-sensitive, regional, quota-based, or likely to change.
 
-## 6. Source hierarchy
+## 7. Source hierarchy
 
 1. Current official AWS service documentation and API references.
 2. Current official AWS exam guide and official AWS training materials.
 3. AWS announcements and AWS-authored technical articles for recent changes, checked against service documentation where possible.
 4. Third-party material as a discovery aid only—not final authority for limits, defaults, or security guarantees.
 
-## 7. Official starting points
+## 8. Official starting points
 
 - [AWS Certified Generative AI Developer – Professional (AIP-C01)](https://aws.amazon.com/certification/certified-generative-ai-developer-professional/)
 - [Amazon Bedrock AgentCore documentation](https://docs.aws.amazon.com/bedrock-agentcore/)
