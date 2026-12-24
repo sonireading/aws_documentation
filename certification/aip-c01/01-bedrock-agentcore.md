@@ -403,9 +403,83 @@ Evaluation timing includes:
 
 Online evaluation can sample a percentage of sessions or apply conditional filters, then aggregate scores and support investigation of low-scoring sessions. (PDF pp. 2,762 onward)
 
-### Observability, Browser, and Code Interpreter — remaining validation
+### Browser — network controls, profiles, and observability
 
-These capabilities have dedicated sections in the guide, but their full technical constraints have not yet been extracted into this chapter. Do not memorize specific Browser or Code Interpreter limits, networking assumptions, or Observability retention/pricing values from this summary. These remain on the focused-review checklist below.
+The guide documents several Browser controls that are easy to misinterpret:
+
+- **Proxy configuration is not a network security boundary.** Proxy settings are applied at browser level at session startup; they do not guarantee that all traffic transits the proxy. Only HTTP and HTTPS proxies are supported; SOCKS4/SOCKS5 are not. Proxy changes require a new session, and proxy connectivity is not validated when the session is created; failures surface at runtime. (PDF pp. 2,230–2,231)
+- **Enterprise policies have two scopes.** Managed policies configured on a custom Browser apply to every session created with that Browser and cannot be overridden by the session. Recommended policies are configured when starting a session and apply only to that session; they must be reapplied for each new session. Policy JSON is stored in an S3 bucket in the same Region as the Browser. (PDF pp. 2,231–2,236)
+- **Custom root CA certificates** can be supplied through Secrets Manager and installed into the browser session trust store. This is useful for TLS-intercepting proxies or private PKI; certificate trust does not itself force traffic through the proxy. (PDF pp. 2,237–2,239)
+- **Browser observability** includes live view, session recording/replay, and CloudWatch metrics. Recordings can include DOM changes, user actions, console logs, and network events; configure the S3 destination and required execution-role permissions. (PDF pp. 2,238–2,242)
+- **Web Bot Auth** can reduce CAPTCHA challenges only on websites using supported bot-control vendors; the guide lists Cloudflare and HUMAN Security. Domain owners retain control and may still block or rate-limit agent traffic. (PDF pp. 2,246–2,249)
+
+**Exam trap:** A browser proxy is not equivalent to VPC-level egress filtering or a firewall. Use network-layer controls when the requirement is to guarantee destinations or constrain all outbound traffic.
+
+### Code Interpreter — runtimes, session state, and storage
+
+The guide documents these supported execution-language/runtime combinations:
+
+| Language | Runtime options | Detail |
+|---|---|---|
+| Python | python | Python execution |
+| JavaScript | nodejs, deno | Node.js uses CommonJS modules |
+| TypeScript | nodejs, deno | Node.js uses ECMAScript modules |
+
+(PDF p. 2,114)
+
+Additional implementation details:
+- Multiple sessions can be active simultaneously for one Code Interpreter; each session maintains its own state and environment.
+- Session data has a **30-day TTL** retention policy. Stop sessions when finished to release resources; do not confuse session-data retention with an active session's timeout. (PDF pp. 2,113–2,114)
+- Unlike Runtime, Code Interpreter does **not** provide managed session storage. The guide documents bring-your-own Amazon S3 Files and Amazon EFS access points. (PDF pp. 2,114–2,115)
+- The documented S3 Files/EFS mount workflow requires **VPC network mode**. The sandbox is provisioned with network access to the VPC. EFS uses NFS over TLS with IAM authentication on port 2049; the exact NFS version depends on the filesystem option documented in the guide. Configure matching subnets, security groups, mount targets, and execution-role permissions. (PDF pp. 2,119–2,125)
+
+**Exam trap:** Do not assume Code Interpreter's storage model is the same as Runtime's session filesystem. For persistent/shared files, plan the documented S3 Files or EFS integration and its VPC/IAM prerequisites.
+
+### Identity — inbound JWT authorizer and trust validation
+
+The inbound JWT authorizer for Runtime and Gateway is **identity-provider agnostic** for OAuth 2.0-compatible providers. It uses the configured OIDC or OAuth authorization-server discovery URL to retrieve metadata and public keys, then validates incoming JWTs before allowing access. (PDF pp. 1,609–1,611)
+
+The authorizer can validate:
+- Allowed audiences against the JWT aud claim.
+- Allowed client identifiers against client_id.
+- Allowed scopes; when configured, at least one configured scope must match.
+- Required custom claims, with supported string or string-array matching rules.
+
+When more than one validation category is configured, the guide states that all configured checks are verified. For shared-issuer OIDC providers (for example, GitHub Actions or GitLab), add a claim rule that identifies the organization/tenant; issuer validation alone may not distinguish customers sharing the same issuer. (PDF pp. 1,610–1,611)
+
+**Exam trap:** OIDC-compatible does not mean every token from that issuer is acceptable. Validate audience, client, scopes, and tenant-identifying claims as appropriate.
+
+### Memory — raw-event retention versus long-term record TTL
+
+Keep the two retention mechanisms separate:
+
+- **Raw/short-term events:** the guide says event retention can be configured up to **365 days**. Its getting-started walkthrough uses a **30-day** default event-retention selection; treat that as the walkthrough's default configuration, not as a universal immutable service default. Existing events keep their original expiration when the setting changes. (PDF pp. 776, 783)
+- **Long-term memory records:** do not expire by default unless a record TTL is configured. The configured TTL minimum is **31 days**; expiry deletion is asynchronous. (PDF pp. 783, 814–816)
+
+For self-managed strategies, the guide also describes triggers based on message count, idle timeout, or token count. Batch record creation/update can set request-level TTL, subject to the additional bedrock-agentcore:UpdateMemoryRecordExpirySpecification permission. (PDF pp. 741, 748–749)
+
+### Observability — signal delivery and retention behavior
+
+The guide distinguishes traces/spans, application logs, built-in metrics, and resource-usage logs:
+
+- AgentCore can deliver supported application logs to CloudWatch Logs, Amazon S3, or Amazon Data Firehose. Tracing is enabled per supported resource; spans are delivered to CloudWatch Logs, with resource-specific or shared span log-group destinations depending on configuration. (PDF pp. 2,310–2,316)
+- Built-in Browser and Code Interpreter metrics include session counts/duration/errors and resource utilization. Built-in-tool metrics are batched at one-minute intervals. (PDF pp. 2,350–2,353)
+- Built-in-tool resource usage logs can provide one-second CPU/memory usage data. Destinations include CloudWatch Logs, S3, or Firehose when configured. (PDF pp. 2,353–2,356)
+- CloudWatch metric retention follows standard CloudWatch metric retention policies. Log retention is controlled through the configured CloudWatch Logs retention policy; do not assume an AgentCore-specific fixed retention period. (PDF pp. 2,353–2,356)
+- Identity emits usage metrics in AWS/Usage, authorization and resource-access metrics in AWS/Bedrock-AgentCore, and structured spans/logs when observability is enabled. (PDF pp. 2,358–2,363)
+
+**Cost note:** Budget for CloudWatch ingestion/storage and Logs Insights queries (or the selected S3/Firehose destination); telemetry volume and retention settings affect cost. Confirm current prices in the CloudWatch pricing pages.
+
+### Remaining AgentCore items requiring focused validation
+
+The following are still open and must not be treated as verified:
+- Runtime public/VPC networking modes, deployment/health behavior, and full compute-type cost model.
+- Gateway pricing and all target-specific behavior beyond the quotas/schema/authentication facts already recorded.
+- Identity credential-provider quotas, complete provider-specific support matrix, and token lifetime/refresh edge cases.
+- Memory complete resource, event, record, retrieval, and pricing quotas.
+- Browser detailed network-isolation guarantees and all failure modes beyond the proxy/policy behavior above.
+- Code Interpreter package installation constraints, detailed network-egress behavior, and failure modes.
+- Full Observability metric inventory, service-specific quotas, and precise cost calculations for each destination.
 
 
 ### Additional verified implementation details and quotas
