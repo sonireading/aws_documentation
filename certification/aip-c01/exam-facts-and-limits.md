@@ -56,6 +56,20 @@ For limits, record the scope and conditions. For example, distinguish a per-requ
 | Identity | Full provider support matrix, token TTLs, rate quotas, and credential-provider quotas | Some patterns verified; complete matrix and quotas remain to be extracted. | **Needs focused verification** |
 | Memory | Complete quotas, retrieval limits, record limits, and pricing | Strategy and TTL behavior verified; complete limits not yet extracted. | **Needs focused verification** |
 
+| Runtime | Synchronous request timeout 15 minutes; request/response payload 100 MB; streaming chunk 10 MB; streaming connection 60 minutes. | Runtime invocation limits; not session lifetime. PDF p. 4,451. | **Verified** |
+| Runtime | Asynchronous job maximum is 8 hours on microVMs and 14 days on Instances. | Compute-type dependent; Instances duration is bounded by Runtime maxLifetime. PDF pp. 4,451–4,452. | **Verified** |
+| Runtime | Platform V2 concurrent connections per session: 150 plus 50 per vCPU. | Includes requests, WebSockets, and SSE; resource configuration affects effective ceiling. PDF p. 4,452. | **Verified** |
+| Runtime | Data-plane request rate 1,000 TPS/account; new session creation 25 TPS/account. | Shared quotas across applicable APIs/endpoints; both adjustable. PDF pp. 4,453–4,455. | **Verified** |
+| Gateway | 1,000 Gateways/account; 100 targets/Gateway; 1,000 tools/target; 15-minute invocation timeout. | Schema limits: 1 MB inline and 10 MB S3; tool invocation payload 6 MB. PDF pp. 4,472–4,474. | **Verified** |
+| Gateway | Tool-call/tool-list rate 2,000 TPS per Gateway and account; 10,000 concurrent connections per Gateway and account. | Search-based tool-call rate is 25/minute. Distinguish invocation quotas from management API rates. PDF pp. 4,473–4,474. | **Verified** |
+| Browser | 1,000 concurrent active sessions/account; 1 vCPU/4 GB/session; 8-hour asynchronous command duration; 10 GB disk/session. | Browser quotas and invocation limits; support ticket for session quota increase. PDF pp. 4,475–4,477. | **Verified** |
+| Browser | One automation stream and one live-view stream per session; 10 extensions/session; 50 MB profile size. | Profile size is cookies + localStorage; proxy/domain-pattern limits also documented. PDF pp. 4,476–4,477. | **Verified** |
+| Code Interpreter | 1,000 concurrent sessions/account; 2 vCPU/8 GB/session; 15-minute synchronous timeout; 100 MB payload; 8-hour async command; 10 GB disk/session. | Code Interpreter quota and invocation limits. PDF pp. 4,479–4,480. | **Verified** |
+| Code Interpreter | Create/Delete APIs 5 TPS; Get/List/Start/Get-session/Stop/Invoke APIs 30 TPS. | Per account; adjustable. PDF p. 4,480. | **Verified** |
+| Observability | Built-in metrics cover Runtime, Memory, Gateway, built-in tools, and Identity; custom Runtime metrics require ADOT instrumentation. | CloudWatch/AgentCore observability; PDF pp. 2,297 onward. | **Verified** |
+| Observability | Transaction Search is required for span/trace search; availability can take about 10 minutes after enabling. | AgentCore CLI can enable it during deployment. PDF pp. 2,288–2,289. | **Verified** |
+| Observability | Observability tab has no separate charge, but span ingestion/copy/storage and Logs Insights queries incur CloudWatch charges. | Query cost depends on scanned data; log retention should be configured. PDF pp. 3,844, 2,391–2,392. | **Verified** |
+
 ### Important Runtime interpretation
 
 The 8-hour figure is the default `maxLifetime` and the maximum lifecycle value for microVM-based Runtime sessions. It is not a guarantee that every arbitrary background job runs uninterrupted for eight hours. The microVM execution environment is terminated at the maximum regardless of activity. Instances compute type has a separate lifecycle model and can support up to 14 days subject to its capacity provider.
@@ -69,16 +83,16 @@ TTL expiration is asynchronous, not immediate deletion at the exact expiry time.
 
 ## 3. AgentCore focused-review status
 
-**AgentCore focused-review status (2026-12-24):** Runtime session isolation/lifecycle, Gateway core schema/authorization patterns, Identity OBO concepts, Memory strategy/TTL behavior, Policy enforcement basics, and Evaluations types have been checked against the supplied AWS Developer Guide PDF. This is a partial chapter audit, not a claim that every technical limit, quota, feature, or pricing detail has been extracted.
+**AgentCore focused-review status (2026-12-24):** Runtime session isolation/lifecycle and core invocation/streaming/concurrency/throttling limits; Gateway schema/authorization patterns and core quotas; Identity OBO concepts; Memory strategy/TTL behavior; Policy enforcement basics; Evaluations types; Browser core quotas; Code Interpreter core quotas; and Observability core signals/setup/cost dimensions have been checked against the supplied AWS Developer Guide PDF. This remains a partial chapter audit: several networking, supported-runtime, identity, memory, pricing, and detailed behavior areas are still open.
 
 Remaining AgentCore review targets:
-- Runtime invocation/streaming payloads, concurrency, quotas, networking, deployment, and cost.
-- Gateway target quotas, payload/timeouts, throttling, and pricing.
-- Identity provider support matrix, token TTLs, quotas, and credential-provider limits.
+- Runtime networking modes, deployment behavior, and full compute-type cost model. Invocation, streaming, concurrency, and core throttling limits are now extracted.
+- Gateway pricing and all target-specific behavior. Core resource, payload, timeout, and tool-call quotas are now extracted.
+- Identity provider support matrix, token TTLs, and credential-provider resource quotas.
 - Memory complete quotas, retrieval limits, record limits, and cost.
-- Observability signal inventory, retention, quotas, integrations, and pricing.
-- Browser isolation/network/session/quotas/failure behavior.
-- Code Interpreter isolation/runtime/network/file/resource/time limits and quotas.
+- Observability complete metric inventory, retention defaults, and all service-specific quotas. Core signals, Transaction Search setup, and cost dimensions are now extracted.
+- Browser network isolation/destination controls and detailed failure behavior. Core session, hardware, disk, stream, profile, proxy, and API-rate limits are now extracted.
+- Code Interpreter supported runtimes/packages, network access, and detailed isolation behavior. Core session, hardware, disk, payload, timeout, and API-rate limits are now extracted.
 
 ## 4. Chapter completeness gate
 
