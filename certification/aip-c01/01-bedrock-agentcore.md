@@ -408,6 +408,105 @@ Online evaluation can sample a percentage of sessions or apply conditional filte
 These capabilities have dedicated sections in the guide, but their full technical constraints have not yet been extracted into this chapter. Do not memorize specific Browser or Code Interpreter limits, networking assumptions, or Observability retention/pricing values from this summary. These remain on the focused-review checklist below.
 
 
+### Additional verified implementation details and quotas
+
+**Source checked:** Supplied [Amazon Bedrock AgentCore Developer Guide PDF](https://docs.aws.amazon.com/pdfs/bedrock-agentcore/latest/devguide/bedrock-agentcore-dg.pdf), reviewed 2026-12-24. Page numbers below refer to that PDF edition. Quotas can vary by Region or change over time; recheck the live Service Quotas documentation before deployment.
+
+#### Runtime invocation, streaming, concurrency, and throttling
+
+| Limit | Value in the guide | Scope / exam note |
+|---|---:|---|
+| Synchronous request timeout | 15 minutes | Maximum synchronous Runtime request duration; not the session lifetime. Not adjustable in the table. (PDF p. 4,451) |
+| Request/response payload | 100 MB | Maximum request/response payload. Not adjustable. (PDF p. 4,451) |
+| Streaming chunk | 10 MB | Maximum individual streaming chunk in the Runtime invocation limits table. Not adjustable. (PDF p. 4,451) |
+| Streaming connection duration | 60 minutes | Applies to response streaming and WebSocket connections. Not adjustable. (PDF p. 4,451) |
+| Asynchronous job duration | 8 hours on microVMs; 14 days on Instances | Maximum execution time for asynchronous jobs; Instances duration is bounded by the agent's configured Runtime maxLifetime. Not adjustable in this table. (PDF pp. 4,451–4,452) |
+| WebSocket frame | 64 KB | Maximum individual frame size. Not adjustable. (PDF p. 4,452) |
+| Concurrent connections per session | 150 plus 50 per vCPU | Platform V2; includes requests, WebSocket connections, and SSE streams. Resource configuration changes the effective ceiling; see the guide's detailed table. (PDF p. 4,452) |
+| Data-plane API request rate | 1,000 TPS | Shared across Runtime data-plane APIs per account; adjustable. (PDF pp. 4,453–4,454) |
+| New Runtime session creation | 25 TPS | Shared across endpoints per account; adjustable. (PDF p. 4,454) |
+| WebSocket frame rate | 250 frames/second | Per connection; not adjustable. (PDF p. 4,455) |
+
+Additional Runtime command API details in the same quota section: command size 1 byte–64 KB; response up to 100 MB; timeout 1–3,600 seconds (default 300 seconds); streaming event chunk up to 64 KB. CommandShell connections last up to 1 hour, support 64 KB maximum frame payload, up to 10 concurrent shell sessions per Runtime, and a 256 KB reconnection buffer. These are command/command-shell limits, not the general InvokeAgentRuntime limits. (PDF pp. 4,454–4,455)
+
+#### Gateway service quotas
+
+| Quota | Default value | Adjustable? |
+|---|---:|---|
+| Gateways per account | 1,000 | Yes |
+| Targets per Gateway | 100 | Yes |
+| Tools per target | 1,000 | Yes |
+| Gateway invocation timeout | 15 minutes | No |
+| Inline schema size | 1 MB | Yes |
+| S3 payload schema size | 10 MB | Yes |
+| Tool name length | 256 characters | Yes |
+| Tool-call/tool-list rate | 2,000 TPS per Gateway and 2,000 TPS per account | Yes |
+| Concurrent tool-call/tool-list connections | 10,000 per Gateway and 10,000 per account | Yes |
+| Search-based tool-call rate | 25 transactions/minute | No |
+| Tool-call/tool-list/tool-search payload | 6 MB | Yes |
+
+Gateway control-plane API rates are separately limited: Create/Update/Delete Gateway and target operations are generally 5 TPS; Get/List operations are generally 10 TPS. Concurrent Create/Update/Delete target operations on the same Gateway are limited to 5. Do not confuse management API rates with tool invocation rates. (PDF pp. 4,472–4,474)
+
+#### Browser quotas and invocation limits
+
+| Limit | Value | Scope / exam note |
+|---|---:|---|
+| Concurrent active sessions | 1,000 | Per account; increase via support ticket. |
+| Browser configurations | 1,000 | Per account; increase via support ticket. |
+| Session hardware | 1 vCPU / 4 GB | Maximum per session in the quota table. |
+| Automation streams | 1 | Per session. |
+| Live-view streams | 1 | Per session. |
+| Asynchronous command duration | 8 hours | Maximum command execution duration. |
+| Disk | 10 GB | Per session. |
+| Extension ZIP size | 10 MB | Per extension; adjustable. |
+| Extensions | 10 | Per session; adjustable. |
+| Browser profile size | 50 MB | Cookies and localStorage combined. |
+| Browser profiles | 100 | Per account; support ticket can increase. |
+| Proxies | 5 | Per session. |
+| Domain patterns | 50 per proxy; 100 total | Across proxies and bypass configuration. |
+
+Browser API throttling is API-specific: common Get/List/session/stream operations are 30 TPS per account; Create/Delete/Invoke operations are 5 TPS; saving a browser session profile is 10 TPS. These are not a single generic “Browser TPS” value. (PDF pp. 4,475–4,478)
+
+**Review boundary:** These quota tables establish capacity and invocation limits. They do not, by themselves, establish the complete Browser network-isolation model, destination allow/deny behavior, or every security control. Those details must be checked in the Browser security and networking sections before making a design claim.
+
+#### Code Interpreter quotas and invocation limits
+
+| Limit | Value | Scope / exam note |
+|---|---:|---|
+| Concurrent active sessions | 1,000 | Per account; increase via support ticket. |
+| Tool configurations | 1,000 | Per account; increase via support ticket. |
+| Session hardware | 2 vCPU / 8 GB | Maximum configuration in the quota table. |
+| Synchronous request timeout | 15 minutes | Not adjustable. |
+| Request/response payload | 100 MB | Not adjustable. |
+| Asynchronous command duration | 8 hours | Not adjustable. |
+| Disk | 10 GB | Per session; not adjustable. |
+| Create/Delete tool APIs | 5 TPS | Per account; adjustable. |
+| Get/List/Start/Get-session/Stop/Invoke APIs | 30 TPS | Per account; adjustable. |
+
+(PDF pp. 4,479–4,480)
+
+**Review boundary:** The quota table confirms compute, disk, payload, timeout, session, and API-rate limits. It is not sufficient evidence for a complete supported-language/package matrix, outbound network behavior, or the full execution isolation model; those remain separate focused-review items.
+
+#### Observability — signals, setup, and cost
+
+- AgentCore provides built-in metrics for Runtime, Memory, Gateway, built-in tools, and Identity. The guide describes service-provided metrics and spans as available through AgentCore and CloudWatch. Custom Runtime metrics require instrumentation using the AWS Distro for OpenTelemetry (ADOT) SDK. (PDF pp. 2,297 onward)
+- The AgentCore/CloudWatch generative AI observability views include Overview, Sessions, Traces, and Spans. Traces can be inspected as execution trajectories/timelines; spans represent operations within traces. (PDF pp. 2,296–2,297, 2,373)
+- CloudWatch Transaction Search must be enabled to search/analyze spans and traces. The guide says spans can take about 10 minutes to become available after enabling it. AgentCore CLI deployment can enable Transaction Search; it can also be opted out of. (PDF pp. 2,288–2,289)
+- Runtime log groups include standard stdout/stderr logs and OTEL structured logs. Sensitive information should be filtered from observability attributes and payloads. (PDF pp. 2,296–2,297)
+- The Observability tab itself has no separate charge. Costs arise from CloudWatch span ingestion, centralized span copying/storage where configured, and CloudWatch Logs Insights queries. Queries are billed based on scanned data and count against Logs Insights quotas. Set log retention intentionally; without a retention policy, CloudWatch Logs stores logs indefinitely. (PDF pp. 3,844 and 2,391–2,392)
+
+**Exam distinction:** Observability is not “free” merely because the AgentCore Observability tab has no separate charge. The underlying CloudWatch ingestion, storage, and query usage can incur charges.
+
+#### Areas that remain open after this extraction
+
+- Runtime networking modes, deployment behavior, and full compute-type cost model.
+- Browser network isolation/destination controls and detailed failure behavior.
+- Code Interpreter supported runtimes/packages, network access, and detailed isolation behavior.
+- Gateway pricing and all target-specific behavior.
+- Identity provider matrix, token TTL details, and credential-provider resource quotas.
+- Memory retrieval/record quotas and full pricing dimensions.
+- Observability complete metric inventory, retention defaults, and all service-specific quotas.
+
 ## 13. Capability selection cheat sheet
 
 | Requirement | Capability to investigate |
