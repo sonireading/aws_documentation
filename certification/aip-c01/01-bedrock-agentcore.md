@@ -79,6 +79,28 @@ Design considerations include:
 **Scenario:** A team has built a custom Python agent using its preferred framework. It needs a managed environment to deploy and run the agent.  
 **Best starting point:** Evaluate AgentCore Runtime. Add Gateway and Identity where the tool and access requirements call for them.
 
+### Runtime technical facts and limits — verification register
+
+The following details are important enough to memorize only after checking the current AWS documentation. Do not treat a remembered number or secondary summary as authoritative.
+
+| Topic | Detail to capture | Current status | Exam / design significance |
+|---|---|---|---|
+| Execution isolation | User-reported detail: Runtime uses isolated microVMs per session | **Needs official verification** | Understand the isolation boundary and what it does—and does not—guarantee |
+| Maximum workload duration | User-reported detail: workloads can run for up to 8 hours | **Needs official verification** | Distinguish long-running agent workloads from request/response assumptions |
+| Session lifecycle | Exact session creation, reuse, termination, and cleanup behavior | **Needs verification** | Affects state management and isolation assumptions |
+| Invocation model | Supported invocation patterns, request handling, streaming, and response behavior | **Needs verification** | Determines how the application integrates with Runtime |
+| Scaling and concurrency | Scaling model, concurrency behavior, quotas, and throttling | **Needs verification** | Important for burst traffic and capacity planning |
+| Resources | CPU, memory, storage, and other runtime resource constraints | **Needs verification** | Determines workload suitability |
+| Networking | Inbound/outbound connectivity, VPC options, and network restrictions | **Needs verification** | Important for private enterprise APIs and data boundaries |
+| Deployment | Supported packaging, agent frameworks, configuration, and deployment lifecycle | **Needs verification** | Determines operational model |
+| Security | Runtime identity, credential handling, session boundaries, and logging exposure | **Needs verification** | Avoids treating isolation as a substitute for authorization |
+| Observability | Available logs, traces, metrics, and correlation identifiers | **Needs verification** | Supports production troubleshooting |
+| Cost | Billing dimensions and cost drivers | **Needs verification** | Supports workload and architecture choices |
+
+**Important distinction:** Session isolation is not the same as user authorization. Even if the runtime provides an isolated execution environment, the application and downstream services must still enforce tenant, user, and resource-level access controls.
+
+**How to study a numeric limit:** Record the exact limit, its unit, whether it is a hard limit or configurable timeout, the scope it applies to (request, session, workload, or account), and the AWS documentation page/date where it was verified. Do not generalize a limit across Runtime, Gateway, or other AgentCore capabilities.
+
 ## 4. Gateway — connect agents to tools
 
 Agents may need enterprise APIs, Lambda functions, internal services, or MCP-compatible tools. Gateway is intended to provide an agent-oriented way to expose and connect supported tools and services.
