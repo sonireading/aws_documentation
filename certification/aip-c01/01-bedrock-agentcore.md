@@ -470,15 +470,42 @@ The guide distinguishes traces/spans, application logs, built-in metrics, and re
 
 **Cost note:** Budget for CloudWatch ingestion/storage and Logs Insights queries (or the selected S3/Firehose destination); telemetry volume and retention settings affect cost. Confirm current prices in the CloudWatch pricing pages.
 
+### Runtime networking and deployment — compute-type distinctions
+
+The guide distinguishes the Runtime compute types; do not transfer a networking or lifecycle assumption from one type to another:
+
+- **Instances** supports both PUBLIC and VPC networking modes. A session can run for up to 14 days; when its maximum lifetime is reached, AgentCore stops the EC2 instance but retains persistent volumes. Invoking again with the same `runtimeSessionId` provisions a new instance and reattaches those volumes. (PDF pp. 201–204)
+- For VPC-connected Instances, the infrastructure role grants AgentCore permission to manage compute in the customer's account. Scope it carefully, including conditions for permitted VPCs, subnets, and instance types. The account's EC2 quotas also apply to Instances capacity. (PDF pp. 204, 4,455)
+- The guide's Runtime VPC examples show that private connectivity requires deliberate VPC configuration. For a harness running in VPC mode, private ECR image pulls require interface endpoints for ECR API and ECR DKR plus an S3 gateway endpoint; Bedrock inference also requires a Bedrock Runtime interface endpoint. Without these endpoints, session startup can fail with image-pull timeouts. (PDF pp. 152–153)
+- Runtime deployment packages must match the configured CPU architecture. The guide provides separate ARM64 and x86_64 packaging instructions for native Python wheels and Node.js modules. (PDF pp. 400–560)
+
+**Exam trap:** A 14-day Instances session is not the same lifecycle as an 8-hour microVM session. Persistent volumes can survive an Instances session stop; the microVM session filesystem and memory are not the same persistence mechanism.
+
+### Code Interpreter — internet access and file-size handling
+
+The guide describes Code Interpreter as including internet access and pre-installed libraries for Python and Node.js. It also distinguishes two file-upload paths:
+
+- Inline upload supports files up to **100 MB**.
+- Uploading to Amazon S3 through terminal commands supports files up to **5 GB**.
+- The execution environment includes pre-installed Python and Node.js libraries; the guide provides commands to inspect the installed package versions. Some utilities (for example, `wkhtmltopdf` required by `pdfkit`) are not pre-installed and must be installed separately in the session. (PDF pp. 2,062–2,063, 2,078)
+
+**Security note:** Internet access is a capability, not an egress allowlist. For workloads that process untrusted code or data, review the configured network mode and apply appropriate network controls. The precise package-installation and outbound-network restrictions remain open for validation.
+
+### Browser — concurrency limit clarification
+
+The Browser fundamentals section states that up to **500 sessions** can be active simultaneously for a single Browser tool and that session data has a **30-day TTL**. (PDF pp. 2,162–2,163)
+
+A separate quota table elsewhere in the guide may describe a different quota scope. Do not treat the 500-per-Browser figure as an account-wide quota or silently substitute it for an account-level quota; verify the current Service Quotas entry and scope before using it for capacity planning.
+
 ### Remaining AgentCore items requiring focused validation
 
 The following are still open and must not be treated as verified:
-- Runtime public/VPC networking modes, deployment/health behavior, and full compute-type cost model.
+- Runtime full public/VPC networking matrix, deployment/health behavior, and compute-type cost model. Instances networking, 14-day lifecycle, persistent-volume reattachment, and VPC endpoint requirements for the harness image-pull path are now documented.
 - Gateway pricing and all target-specific behavior beyond the quotas/schema/authentication facts already recorded.
 - Identity credential-provider quotas, complete provider-specific support matrix, and token lifetime/refresh edge cases.
 - Memory complete resource, event, record, retrieval, and pricing quotas.
-- Browser detailed network-isolation guarantees and all failure modes beyond the proxy/policy behavior above.
-- Code Interpreter package installation constraints, detailed network-egress behavior, and failure modes.
+- Browser detailed network-isolation guarantees and all failure modes beyond the proxy/policy behavior above. The guide's 500-active-sessions-per-Browser figure is documented separately from account-level quotas pending scope reconciliation.
+- Code Interpreter package installation constraints, detailed network-egress restrictions, and failure modes. General internet access, pre-installed library model, and inline/S3 file-size paths are now documented.
 - Full Observability metric inventory, service-specific quotas, and precise cost calculations for each destination.
 
 
