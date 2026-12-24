@@ -67,7 +67,7 @@ MicroVM isolation is not absolute application-level authorization. The guide not
 TTL expiration is asynchronous, not immediate deletion at the exact expiry time. If immediate removal is required, explicitly delete the memory record. TTL changes do not retroactively change existing records' expiration.
 
 
-## 3. Chapter completeness gate
+## 3. AgentCore focused-review status
 
 **AgentCore focused-review status (2026-12-24):** Runtime session isolation/lifecycle, Gateway core schema/authorization patterns, Identity OBO concepts, Memory strategy/TTL behavior, Policy enforcement basics, and Evaluations types have been checked against the supplied AWS Developer Guide PDF. This is a partial chapter audit, not a claim that every technical limit, quota, feature, or pricing detail has been extracted.
 
