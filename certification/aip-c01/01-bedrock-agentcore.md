@@ -847,3 +847,67 @@ D. Store invoice status permanently in Memory
 - [AWS Machine Learning Blog](https://aws.amazon.com/blogs/machine-learning/)
 
 Before implementing a feature or relying on a detail for an exam answer, verify its current name, supported regions, integration requirements, quotas, pricing, and exact security behavior in the relevant AWS documentation.
+
+
+## 11. Focused technical review — Identity, Memory, networking, and quota scope
+
+**Source checked:** supplied Amazon Bedrock AgentCore Developer Guide PDF, reviewed 2026-12-25. Page numbers below refer to that PDF edition. These are guide-documented values; check the live documentation and Service Quotas in the target Region before production capacity planning.
+
+### Identity — provider support, refresh behavior, and quotas
+
+The guide documents built-in OAuth 2.0 credential providers for **Google, GitHub, Slack, Salesforce, and Atlassian (Jira)**, plus configurable custom OAuth 2.0 providers for compatible services. (PDF pp. 1,554–1,555)
+
+**Refresh-token behavior:**
+- When the OAuth provider returns a refresh token, AgentCore can store and use it automatically to obtain a new access token after the access token expires.
+- The guide describes access tokens as often lasting **1–2 hours** and refresh tokens as having a default validity of approximately **30 days**. These are typical descriptions, not universal provider guarantees; the external provider controls its own token lifetime and revocation.
+- If the refresh token expires or becomes invalid, the user must complete authorization again. A provider-side revocation may not be detected in advance; use `forceAuthentication: true` to force a fresh authorization flow when needed.
+- The provider must be configured to issue refresh tokens. Examples include Google's `access_type=offline`, Microsoft's `offline_access` scope, Salesforce's `refresh_token` scope, and provider-specific settings for GitHub, Slack, and LinkedIn. (PDF pp. 1,651–1,653)
+
+**Identity quota snapshot:**
+
+| Resource / API | Guide value | Scope / adjustability |
+|---|---:|---|
+| Workload identities | 11,000 | Per account/Region; adjustable |
+| OAuth2 credential providers | 50 | Per account/Region; adjustable |
+| API-key credential providers | 50 | Per account/Region; adjustable |
+| Payment credential providers | 50 | Per account/Region; adjustable |
+| Workload identity create/get/update/delete/list APIs | 20 TPS each | Per account; adjustable |
+| Workload access-token APIs | 200 TPS each | Per account; adjustable |
+| Credential-provider management APIs | 20 TPS each | Per account; adjustable |
+| Resource OAuth2/API-key/payment token APIs | 200 TPS each | Per account; adjustable |
+| CompleteResourceTokenAuth | 100 TPS | Per account; adjustable |
+
+(PDF pp. 4,468–4,471)
+
+**Exam distinction:** credential-provider resource counts, control-plane management API rates, and token-retrieval rates are different quota families. Do not apply a 20-TPS provider-management limit to token retrieval, which has a separately documented 200-TPS limit.
+
+### Memory — retrieval controls and request-rate quotas
+
+- Semantic retrieval accepts a search query up to **10,000 characters**. `topK` defaults to **10** and has a maximum of **100**. Results are paginated; the documented default maximum page size is 100. (PDF pp. 826–827)
+- Metadata filtering supports up to **5 filters per query**, combined with AND logic. A Memory resource can declare up to **10 indexed metadata keys**; indexed keys cannot be removed after they are added. (PDF pp. 827–828 and following metadata-filtering section)
+- API rate quotas in the guide include: RetrieveMemoryRecords **30 TPS**, ListMemoryRecords **30 TPS**, all other Memory APIs **20 TPS** per account/Region. CreateEvent ingestion is additionally constrained per actor/session: **5 requests/second** when including conversational payloads and **10 requests/second** when not including conversational payloads. ListEvents is **200 TPS** account-wide and **20 TPS** per actor/session. DeleteEvent is **20 TPS** account-wide and **5 TPS** per actor/session. (PDF pp. 4,464–4,467)
+- Built-in long-term extraction has a **150,000 tokens/minute** account/Region quota; episodic extraction has a **50,000 tokens/minute per-session** limit. The latter is documented as non-adjustable. (PDF pp. 4,467–4,468)
+
+**Design implication:** retrieval fan-out, conversation ingestion, and extraction throughput are independently constrained. Batch or throttle writes, paginate record reads, and monitor extraction token usage rather than assuming the account-wide API TPS is the only bottleneck.
+
+### Code Interpreter — network mode is a security decision
+
+The guide distinguishes these modes:
+- **Sandbox:** limited external network access to AWS services; S3 is specifically documented for data operations.
+- **Public:** access to public internet resources, enabling external APIs/services but increasing exposure and exfiltration risk.
+- **VPC:** access to private resources in the customer's VPC, such as databases and internal APIs; requires additional VPC configuration. The guide describes this mode as maintaining isolation from the public internet. (PDF pp. 2,102–2,105)
+
+Do not interpret “internet access” as an unrestricted or safe egress policy. Use the least-permissive network mode, narrowly scoped execution-role permissions, and explicit controls around untrusted code and data. The supplied guide's troubleshooting section calls out execution timeouts, memory limitations, and package-installation restrictions, but does not provide a universal package-install allowlist or a single global egress policy. Those implementation details remain workload/network-mode specific and require validation.
+
+### Browser quota reconciliation — two different scopes
+
+The guide's Browser fundamentals section says **up to 500 active sessions per Browser tool** (PDF pp. 2,162–2,163). Its Service Quotas section separately lists **1,000 concurrent active sessions per account** (PDF pp. 4,475–4,477). These are not necessarily contradictory: one is a per-tool operational statement and the other is an account-level quota. Treat both scopes independently; do not multiply them or assume 1,000 sessions are available to one Browser tool. Verify current regional quota values before sizing.
+
+### Still open after this pass
+
+- **Pricing:** this PDF review does not establish a complete, current price model for Runtime compute types, Memory storage/extraction, Identity, Browser, Code Interpreter, or Gateway. Check the live AWS pricing pages and Region-specific rates before adding numeric cost examples.
+- **Runtime networking/deployment:** additional network modes, VPC endpoint requirements, startup/health behavior, and failure troubleshooting need a focused pass against the live Runtime documentation. The private ECR/S3 endpoint guidance already documented above is a specific harness VPC example, not a universal endpoint checklist.
+- **Code Interpreter egress/package behavior:** exact outbound restrictions and package installation behavior need validation for each selected network mode and deployment design.
+- **Memory resource ceilings:** this pass captures retrieval parameters and key request/token quotas, but not a complete resource-count, per-record-size, event-size, or storage quota inventory.
+- **Browser isolation/failures:** detailed destination controls and failure modes remain to be checked.
+
