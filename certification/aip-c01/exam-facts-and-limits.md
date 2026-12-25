@@ -178,3 +178,22 @@ Use this template in chapter notes or in this register:
 - [Amazon Bedrock AgentCore documentation](https://docs.aws.amazon.com/bedrock-agentcore/)
 - [Amazon Bedrock documentation](https://docs.aws.amazon.com/bedrock/)
 
+
+
+## Additional focused findings — reviewed 2026-12-25
+
+| Capability | Fact | Scope / qualification | Source | Status |
+|---|---|---|---|---|
+| Identity | Built-in OAuth2 providers include Google, GitHub, Slack, Salesforce, and Atlassian (Jira); custom OAuth2 providers are supported for compatible services. | Provider-specific setup still required. | Supplied AgentCore Developer Guide PDF pp. 1,554–1,555. | **Verified in supplied PDF** |
+| Identity | AgentCore stores/uses refresh tokens when returned by the provider; typical lifetimes described are access token 1–2 hours and refresh token about 30 days. | Not universal guarantees; provider controls expiry/revocation. Invalid/revoked token may require forceAuthentication. | PDF pp. 1,651–1,653. | **Verified, provider-qualified** |
+| Identity | Workload identity quota 11,000; OAuth2/API key/payment credential provider quotas 50 each. | Per account/Region; adjustable. | PDF pp. 4,468–4,469. | **Verified in supplied PDF** |
+| Identity | Workload identity CRUD/list APIs 20 TPS; workload token APIs 200 TPS; credential-provider management APIs 20 TPS; resource token APIs 200 TPS; CompleteResourceTokenAuth 100 TPS. | Per account; adjustable. Keep management and token retrieval API families distinct. | PDF pp. 4,469–4,471. | **Verified in supplied PDF** |
+| Memory | Semantic search query up to 10,000 characters; topK default 10, maximum 100; default maximum page size 100. | Retrieval controls, not a maximum total record count. | PDF pp. 826–827. | **Verified in supplied PDF** |
+| Memory | Metadata filtering supports up to 5 filters/query; up to 10 indexed keys per Memory resource. | Filters use AND logic; indexed keys cannot be removed after addition. | PDF pp. 827–828 and metadata-filtering section. | **Verified in supplied PDF** |
+| Memory | RetrieveMemoryRecords/ListMemoryRecords 30 TPS; other Memory APIs 20 TPS. | Per account/Region; adjustable. | PDF pp. 4,466–4,467. | **Verified in supplied PDF** |
+| Memory | IngestData/CreateEvent limits include 5 requests/sec per actor/session with conversational payloads and 10/sec without; ListEvents 200 TPS account-wide and 20 TPS per actor/session; DeleteEvent 20 TPS account-wide and 5 TPS per actor/session. | Different account and actor/session scopes; some quotas adjustable, some not. | PDF pp. 4,464–4,466. | **Verified in supplied PDF** |
+| Memory | Built-in long-term extraction quota 150,000 tokens/minute; episodic extraction 50,000 tokens/minute per session. | Per account/Region for general extraction; episodic per-session limit non-adjustable. | PDF pp. 4,467–4,468. | **Verified in supplied PDF** |
+| Code Interpreter | Sandbox mode has limited external access to AWS services (S3 specifically documented); Public mode accesses public internet; VPC mode accesses private VPC resources and requires VPC configuration. | Network mode determines exposure/connectivity; do not infer unrestricted egress from general internet-access statements. | PDF pp. 2,102–2,105. | **Verified in supplied PDF** |
+| Browser | Up to 500 active sessions per Browser tool; account Service Quotas lists 1,000 concurrent active sessions/account. | Distinct tool-level and account-level scopes; do not treat as conflicting or multiply them. | PDF pp. 2,162–2,163; 4,475–4,477. | **Verified, scope-qualified** |
+| AgentCore overall | Complete current service pricing for Runtime, Memory, Identity, Gateway, Browser, and Code Interpreter not established by this PDF pass. | Pricing must be checked against live AWS pricing pages and Region-specific rates. | Current pricing source not yet checked. | **Needs verification** |
+
