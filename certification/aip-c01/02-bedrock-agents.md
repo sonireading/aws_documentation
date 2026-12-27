@@ -523,3 +523,30 @@ D. A Knowledge Base containing Lambda source code
 - [AWS Certified Generative AI Developer – Professional](https://aws.amazon.com/certification/certified-generative-ai-developer-professional/)
 
 **Verification note:** This first chapter draft establishes the architecture, design patterns, comparisons, and exam traps. Exact current quotas, API request/response constraints, supported model/Region matrix, Lambda event formats, prompt override details, multi-agent limits, and pricing remain explicitly marked for a dedicated official-documentation verification pass before this chapter is considered complete.
+
+## Source audit — uploaded Amazon Bedrock User Guide (historical edition)
+
+**Audit date: 2026-12-27. Status: partial / historical-source review only — this chapter is NOT yet current-documentation verified.**
+
+The PDF uploaded for this review is a 188-page *Amazon Bedrock User Guide* carrying a 2023 copyright notice (PDF p. 2). Its Agents section explicitly describes Agents for Amazon Bedrock as limited preview and includes a warning that the action-group Lambda payload format changed as of October 31, 2023 (PDF pp. 98, 111–118). Therefore, this PDF is useful for understanding the original concepts and historical API shape, but it is not a safe authority for current feature availability, supported models/Regions, quotas, limits, or current API contracts.
+
+### What this PDF does support (historical behavior; do not treat as current API guarantees)
+
+| Topic | What the uploaded guide documents | Source location | Status |
+|---|---|---|---|
+| Agent composition | Agent configuration, orchestration foundation model, instructions, action groups, and optional Knowledge Base association. | PDF pp. 111–115 | Historical concept confirmed; current details need verification |
+| Build/test lifecycle | Working draft is edited and prepared before testing; test console can show traces and toggle action groups/Knowledge Bases to isolate behavior. | PDF pp. 119–122 | Historical workflow confirmed; current lifecycle needs verification |
+| Versioning | Versions are immutable snapshots; aliases point to versions and can be reassigned to support promotion/rollback. | PDF pp. 124–125 | Historical concept confirmed; current semantics need verification |
+| Invocation | InvokeAgent uses agent ID, alias ID, and session ID; reusing a session ID continues a session while its idle timeout has not expired. endSession and enableTrace are request fields. | PDF pp. 125–126 | Historical API shape only; current API reference required |
+| Trace default | The guide says API tracing is disabled unless enableTrace=true; console trace is enabled by default. | PDF pp. 121–123 | Historical behavior only; recheck current API |
+| Lambda action-group contract | The guide shows an event with agent metadata, input text, session ID, action group, API path/method, parameters, request body, and session attributes; the response contains action-group metadata, HTTP status, and response body. | PDF pp. 116–117 | Historical contract only; do not copy into production without current contract check |
+| Legacy payload warning | The guide separately labels an older Lambda input/response structure as deprecated and says to use the updated format. | PDF p. 118 | Important migration warning; exact current contract remains unverified |
+| IAM boundaries | The guide separates the agent service role's access to models/schema/Knowledge Bases from the Lambda function's resource-based permission allowing the Bedrock service principal to invoke it. It recommends restricting source account and agent ARN. | PDF pp. 112–115 | Historical IAM pattern; current action names and policy details need verification |
+
+### Not established by this uploaded PDF
+
+The 2023 guide does not establish the current supported foundation-model/Region matrix, current action-group function-details schema behavior, current return-control and confirmation fields, current prompt override contract, current multi-agent collaboration capabilities/limits, current session-state constraints, current quotas/throttles/payload ceilings, or current pricing. The chapter's corresponding sections remain study-level descriptions pending current official documentation review.
+
+### Required next verification pass
+
+Before marking this chapter ready, check the current Amazon Bedrock User Guide, Bedrock Agents API Reference, Service Quotas, model/Region availability documentation, and AWS pricing pages. Record the exact current source URL, scope, conditions, and date checked for each numeric/API claim. In particular, replace any historical Lambda payload examples with the currently documented event/response schema and validate InvokeAgent, return-control, confirmation, prompt override, and multi-agent collaboration behavior against current API references.
