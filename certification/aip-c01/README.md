@@ -10,7 +10,7 @@ A structured study guide, kept separate from the repository's general AWS archit
 |---|---|---|
 | 01 | [Amazon Bedrock AgentCore](01-bedrock-agentcore.md) | Runtime, Gateway, Identity, Memory, Policy, Observability, Evaluations, Browser, Code Interpreter |
 | 02 | [Amazon Bedrock Agents](02-bedrock-agents.md) | Orchestration, action groups, Lambda, Knowledge Bases, session management, multi-agent collaboration |
-| 03 | Foundation models and inference *(planned)* | Model selection, invocation, Converse API, streaming, throughput, latency, cost |
+| 03 | [Foundation models and inference](03-foundation-models-and-inference.md) *(initial draft; verification pending)* | Model selection, invocation, Converse API, streaming, throughput, latency, cost |
 | 04 | RAG and Knowledge Bases *(planned)* | Ingestion, chunking, embeddings, vector search, hybrid search, filtering, reranking |
 | 05 | Prompt engineering *(planned)* | Prompt structure, few-shot examples, templates, structured outputs, injection-aware design |
 | 06 | Guardrails and responsible AI *(planned)* | Content filters, denied topics, sensitive information, grounding, prompt-attack defenses |
