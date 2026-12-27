@@ -197,3 +197,18 @@ Use this template in chapter notes or in this register:
 | Browser | Up to 500 active sessions per Browser tool; account Service Quotas lists 1,000 concurrent active sessions/account. | Distinct tool-level and account-level scopes; do not treat as conflicting or multiply them. | PDF pp. 2,162–2,163; 4,475–4,477. | **Verified, scope-qualified** |
 | AgentCore overall | Complete current service pricing for Runtime, Memory, Identity, Gateway, Browser, and Code Interpreter not established by this PDF pass. | Pricing must be checked against live AWS pricing pages and Region-specific rates. | Current pricing source not yet checked. | **Needs verification** |
 
+
+## Chapter 2 — Amazon Bedrock Agents: source audit status (2026-12-27)
+
+| Area | Evidence reviewed | Result | Status |
+|---|---|---|---|
+| Agent composition | Uploaded *Amazon Bedrock User Guide*, copyright 2023, PDF pp. 111–115 | Original guide documents agent configuration, orchestration model, instructions, action groups, and optional Knowledge Base association. | **Historical concept confirmed; current behavior needs verification** |
+| Prepare/test workflow | Same PDF, pp. 119–122 | Working draft is prepared before testing; traces and enable/disable controls support troubleshooting. | **Historical workflow confirmed; current lifecycle needs verification** |
+| Version/alias model | Same PDF, pp. 124–125 | Versions are immutable snapshots; aliases point to versions and can be reassigned. | **Historical concept confirmed; current semantics need verification** |
+| InvokeAgent/session behavior | Same PDF, pp. 125–126 | Historical API uses agent ID, alias ID, session ID; reusing session ID continues a session until idle timeout; request includes endSession and enableTrace. | **Historical API shape only; current API reference required** |
+| Trace defaults | Same PDF, pp. 121–123 | Historical guide says API trace disabled unless enableTrace=true; console trace enabled by default. | **Historical behavior only** |
+| Lambda action-group event/response | Same PDF, pp. 116–118 | Guide contains an updated-at-the-time contract and separately labels a prior contract deprecated; do not reuse as current production contract without checking current API docs. | **Current schema not verified** |
+| IAM boundaries | Same PDF, pp. 112–115 | Agent service role and Lambda resource-based invoke permission are distinct; guide recommends source-account and agent-ARN restrictions. | **Historical IAM pattern; current policy details need verification** |
+| Current model/Region support, multi-agent limits, prompt overrides, session limits, quotas, throttles, payload ceilings, pricing | Not established by this 2023 PDF | Requires current official documentation/API reference/Service Quotas/pricing review. | **Needs verification** |
+
+**Source-quality warning:** The uploaded PDF carries a 2023 copyright notice (PDF p. 2), and its Agents section calls the service limited preview and references an October 31, 2023 Lambda payload transition (PDF pp. 98, 111–118). It is therefore historical reference material, not proof of current service behavior. Chapter 2 remains **in progress** and must not be marked complete until current official sources have been checked.
