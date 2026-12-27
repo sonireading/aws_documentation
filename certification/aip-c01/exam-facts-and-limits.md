@@ -212,3 +212,26 @@ Use this template in chapter notes or in this register:
 | Current model/Region support, multi-agent limits, prompt overrides, session limits, quotas, throttles, payload ceilings, pricing | Not established by this 2023 PDF | Requires current official documentation/API reference/Service Quotas/pricing review. | **Needs verification** |
 
 **Source-quality warning:** The uploaded PDF carries a 2023 copyright notice (PDF p. 2), and its Agents section calls the service limited preview and references an October 31, 2023 Lambda payload transition (PDF pp. 98, 111–118). It is therefore historical reference material, not proof of current service behavior. Chapter 2 remains **in progress** and must not be marked complete until current official sources have been checked.
+
+## Chapter 3 — Foundation Models and Inference: initial verification register (2026-12-27)
+
+**Status:** Initial conceptual chapter drafted. Current model/Region/API compatibility, numeric limits, quotas, pricing, and current exam-guide objective mapping have **not** yet been verified against live AWS documentation. Do not treat the following as a current limits reference.
+
+| Area | Facts to capture during verification | Status |
+|---|---|---|
+| Model catalog | Model IDs, providers, modality, lifecycle, Region availability | **Needs verification** |
+| API compatibility | Converse, ConverseStream, InvokeModel, InvokeModelWithResponseStream support per model | **Needs verification** |
+| Inference parameters | Supported fields, ranges, defaults, interactions per model/API | **Needs verification** |
+| Tokens and context | Context window, input/output caps, token accounting | **Needs verification** |
+| Payloads | Request/response size limits and streaming constraints | **Needs verification** |
+| Quotas | Requests/minute, tokens/minute, concurrency, account/Region/model scope | **Needs verification** |
+| On-demand | Model availability and quota dimensions | **Needs verification** |
+| Provisioned Throughput | Eligible models, capacity units, minimums, commitment terms, scaling | **Needs verification** |
+| Cross-Region inference | Profiles, routing Regions, data-residency constraints | **Needs verification** |
+| Batch inference | Supported models, formats, job constraints, pricing | **Needs verification** |
+| Prompt caching | Supported models/APIs, cacheable sections, token thresholds, TTL, pricing | **Needs verification** |
+| Latency optimization | Supported latency modes and model-specific behavior | **Needs verification** |
+| Pricing | Current input/output/modality rates and Region differences | **Needs verification** |
+| Security | IAM resource scope, VPC endpoint support, data-handling details | **Needs verification** |
+
+**Source policy:** Chapter 3's conceptual explanations are study material; exact facts and limits remain unverified until checked against current official Amazon Bedrock User Guide/API references, model-specific documentation, pricing pages, and Service Quotas. Record the source URL and date for every verified numeric or Region-specific claim.
